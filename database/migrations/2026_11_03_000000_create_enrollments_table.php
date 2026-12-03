@@ -11,7 +11,10 @@ return new class extends Migration
         Schema::create('enrollments', function (Blueprint $table) {
             $table->id();
             // Unique: a person enrolls once, and that enrollment covers every course.
-            $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
+            // A plain pointer, as gemara_cases.user_id is: the users table on the server
+            // is MyISAM, which cannot be the target of a foreign key. The User model
+            // removes the enrollment when the user is deleted.
+            $table->foreignId('user_id')->unique();
             $table->text('goal_text')->nullable();
             $table->unsignedTinyInteger('age')->nullable();
             $table->string('life_stage', 100)->nullable();

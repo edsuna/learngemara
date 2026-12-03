@@ -92,9 +92,9 @@ class E2eFixtures extends Command
 
         GemaraCase::where('title', 'like', '%' . self::TAG . '%')->delete();
 
-        // Accounts the enrollment journey registers through the browser. Their
-        // enrollments go with them.
-        User::where('email', 'like', self::ENROLLING_PREFIX . '%@example.test')->delete();
+        // Accounts the enrollment journey registers through the browser. Deleted one
+        // by one, so each user's enrollment goes with it.
+        User::where('email', 'like', self::ENROLLING_PREFIX . '%@example.test')->get()->each->delete();
 
         return self::SUCCESS;
     }

@@ -9,7 +9,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
-/** The table's own guarantees, which hold whatever the code above it does. */
+/**
+ * What holds for every enrollment: one per user by the table's unique index, and
+ * removal with its user by the User model, since the table has no foreign key.
+ */
 class EnrollmentSchemaTest extends TestCase
 {
     use RefreshDatabase;
