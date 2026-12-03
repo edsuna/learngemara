@@ -46,15 +46,30 @@ class SitePagesTest extends TestCase
         return $responses;
     }
 
-    private function assertTopBarLinksTo(string $path, string $label): void
+    /** The link is in the footer of every course page, and not in the top bar or its menu (COURSE-16). */
+    private function assertFooterLinksTo(string $path, string $label): void
     {
-        foreach ($this->responsesForEveryCoursePage() as $page => $response) {
-            preg_match('~<nav.*</nav>~s', $response->assertOk()->getContent(), $nav);
+        $link = 'href="' . self::COURSE . $path . '"';
 
-            $this->assertNotEmpty($nav, "no top bar on $page");
-            $this->assertStringContainsString('href="' . self::COURSE . $path . '"', $nav[0], "no link on $page");
-            $this->assertStringContainsString(e($label), $nav[0], "no label on $page");
+        foreach ($this->responsesForEveryCoursePage() as $page => $response) {
+            $html = $response->assertOk()->getContent();
+
+            $this->assertSame(1, preg_match('~<footer.*?</footer>~s', $html, $footer), "no footer on $page");
+            $this->assertStringContainsString($link, $footer[0], "no link in the footer on $page");
+            $this->assertStringContainsString(e($label), $footer[0], "no label in the footer on $page");
+
+            $this->assertSame(1, preg_match('~<nav.*?</nav>~s', $html, $nav), "no top bar on $page");
+            $this->assertStringNotContainsString($link, $nav[0], "the link is still in the top bar on $page");
         }
+    }
+
+    /** The body of the page, without the top bar and the footer that every page shares. */
+    private function mainOf(string $url): string
+    {
+        $html = $this->get($url)->assertOk()->getContent();
+        $this->assertSame(1, preg_match('~<main.*?</main>~s', $html, $main), "no main area on $url");
+
+        return $main[0];
     }
 
     /** PRIVACY-01 - The privacy policy can be read without an account. */
@@ -73,11 +88,13 @@ class SitePagesTest extends TestCase
     #[Test]
     public function the_policy_says_who_runs_the_site_and_what_is_collected(): void
     {
-        $this->get(self::COURSE . '/privacy')
-            ->assertSee('David Suna')
-            ->assertSee('href="' . self::COURSE . '/contact"', false)
-            ->assertSee(__('course.privacy_collected'))
-            ->assertSee(__('course.privacy_required'));
+        $main = $this->mainOf(self::COURSE . '/privacy');
+
+        // In the policy itself: the footer's Contact link does not count.
+        $this->assertStringContainsString('David Suna', $main);
+        $this->assertStringContainsString('href="' . self::COURSE . '/contact"', $main);
+        $this->assertStringContainsString(e(__('course.privacy_collected')), $main);
+        $this->assertStringContainsString(e(__('course.privacy_required')), $main);
     }
 
     /** PRIVACY-03 - The policy says who receives the data. */
@@ -115,12 +132,12 @@ class SitePagesTest extends TestCase
             ->assertSee(__('course.privacy_changes'));
     }
 
-    /** PRIVACY-06 - The top bar links to the privacy policy. */
+    /** PRIVACY-06 - The footer links to the privacy policy. */
     #[Test]
     public function every_course_page_links_to_the_privacy_policy(): void
     {
         $this->assertStringContainsString('Privacy', __('course.privacy_link'));
-        $this->assertTopBarLinksTo('/privacy', __('course.privacy_link'));
+        $this->assertFooterLinksTo('/privacy', __('course.privacy_link'));
     }
 
     /** PRIVACY-07 - The intake form carries a notice. */
@@ -134,7 +151,7 @@ class SitePagesTest extends TestCase
             ->assertSee('David Suna')
             ->getContent();
 
-        preg_match('~<main.*</main>~s', $html, $main);
+        preg_match('~<main.*?</main>~s', $html, $main);
         $this->assertStringContainsString('href="' . self::COURSE . '/privacy"', $main[0]);
     }
 
@@ -178,37 +195,38 @@ class SitePagesTest extends TestCase
             ->assertDontSee('mailto:', false);
     }
 
-    /** CONTACT-03 - The top bar links to the contact page. */
+    /** CONTACT-03 - The footer links to the contact page. */
     #[Test]
     public function every_course_page_links_to_the_contact_page(): void
     {
-        $this->assertTopBarLinksTo('/contact', __('course.contact'));
+        $this->assertFooterLinksTo('/contact', __('course.contact'));
     }
 
     /** ACCESS-01 - The accessibility statement is honest and has a contact. */
     #[Test]
     public function the_accessibility_statement_is_honest_and_has_a_contact(): void
     {
-        $response = $this->get(self::COURSE . '/accessibility')
-            ->assertOk()
-            ->assertSee(__('course.access_measures'))
-            ->assertSee(__('course.access_not_reviewed'))
-            ->assertSee('href="' . self::COURSE . '/contact"', false)
-            ->assertSee(__('course.access_updated'));
+        $main = $this->mainOf(self::COURSE . '/accessibility');
 
-        $this->assertStringNotContainsStringIgnoringCase('fully compliant', $response->getContent());
-        $this->assertStringNotContainsStringIgnoringCase('full compliance', $response->getContent());
+        // In the statement itself: the footer's Contact link does not count.
+        $this->assertStringContainsString(e(__('course.access_measures')), $main);
+        $this->assertStringContainsString(e(__('course.access_not_reviewed')), $main);
+        $this->assertStringContainsString('href="' . self::COURSE . '/contact"', $main);
+        $this->assertStringContainsString(e(__('course.access_updated')), $main);
+
+        $this->assertStringNotContainsStringIgnoringCase('fully compliant', $main);
+        $this->assertStringNotContainsStringIgnoringCase('full compliance', $main);
 
         $this->actingAs(User::factory()->create())
             ->get(self::COURSE . '/accessibility')
             ->assertOk();
     }
 
-    /** ACCESS-02 - The top bar links to the accessibility statement. */
+    /** ACCESS-02 - The footer links to the accessibility statement. */
     #[Test]
     public function every_course_page_links_to_the_accessibility_statement(): void
     {
-        $this->assertTopBarLinksTo('/accessibility', __('course.accessibility_link'));
+        $this->assertFooterLinksTo('/accessibility', __('course.accessibility_link'));
     }
 
     /** These pages exist only on the course address. */

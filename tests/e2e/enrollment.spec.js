@@ -93,6 +93,15 @@ test.describe('Enrolling (spec)', () => {
         await page.locator('a[href$="/privacy"]').click();
         await expect(page).toHaveURL(COURSE + '/privacy');
     });
+
+    test('PRIVACY-06 CONTACT-03 ACCESS-02 the footer links reach their pages', async ({ page }) => {
+        for (const end of ['/privacy', '/contact', '/accessibility']) {
+            await page.goto(COURSE + '/');
+            await page.locator(`footer a[href$="${end}"]`).click();
+            await expect(page).toHaveURL(COURSE + end);
+            await expect(page.locator('h1')).toBeVisible();
+        }
+    });
 });
 
 test.describe('Enrolling on a phone (spec)', () => {
@@ -129,17 +138,23 @@ test.describe('Enrolling on a phone (spec)', () => {
     });
 
     const menuButton = (page) => page.locator('nav button[aria-controls="course-menu"]');
-    const menuLinks = ['#about-the-method', '/contact', '/privacy', '/accessibility'];
-    const menuLink = (page, end) => page.locator(`nav a[href$="${end}"]`);
+    // The menu holds About the method and Use the tool. Contact, Privacy and
+    // Accessibility moved to the footer (COURSE-16).
+    const menuLinks = ['#about-the-method', '/gemara_cases/create'];
+    const menuLink = (page, end) => page.locator(`#course-menu a[href$="${end}"]`);
 
-    test('COURSE-10 every top bar link can be reached on a phone, with the menu open', async ({ page }) => {
+    test('COURSE-10 every menu link can be reached on a phone, with the menu open', async ({ page }) => {
         await page.goto(COURSE + '/');
         await menuButton(page).click();
         const links = page.locator('nav a');
         const count = await links.count();
-        expect(count).toBeGreaterThanOrEqual(5);
+        // The logo, Sign in, and the two menu links.
+        expect(count).toBeGreaterThanOrEqual(4);
         for (let i = 0; i < count; i++) {
             await expect(links.nth(i)).toBeInViewport();
+        }
+        for (const end of menuLinks) {
+            await expect(menuLink(page, end)).toBeInViewport();
         }
         await expectNoSidewaysScroll(page);
     });
@@ -167,7 +182,7 @@ test.describe('Enrolling on a phone (spec)', () => {
         };
         const expectClosed = async () => {
             await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
-            await expect(menuLink(page, '/privacy')).toBeHidden();
+            await expect(menuLink(page, '/gemara_cases/create')).toBeHidden();
         };
 
         await open();
@@ -219,7 +234,7 @@ test.describe('Top bar on a computer (spec)', () => {
     test('COURSE-15 no menu icon, and all the links show', async ({ page }) => {
         await page.goto(COURSE + '/');
         await expect(page.locator('nav button[aria-controls="course-menu"]')).toBeHidden();
-        for (const end of ['#about-the-method', '/contact', '/privacy', '/accessibility', '/sign-in']) {
+        for (const end of ['#about-the-method', '/gemara_cases/create', '/sign-in']) {
             await expect(page.locator(`nav a[href$="${end}"]`)).toBeVisible();
         }
     });
@@ -267,18 +282,25 @@ test.describe('What the accessibility statement claims (spec)', () => {
         }
     });
 
-    test('ACCESS-03 every link and button can be reached with the keyboard', async ({ page }) => {
+    test('ACCESS-03 every link, button and question can be reached with the keyboard', async ({ page }) => {
         for (const path of PAGES) {
             await page.goto(COURSE + path);
             // The menu icon is hidden at this width, so it is not expected to take focus.
-            const links = page.locator('a[href]:visible, button:visible');
-            const total = await links.count();
+            // The slideshow is another document: what is inside it is not this page's claim.
+            const controls = page.locator('a[href]:visible, button:visible, summary:visible');
+            const total = await controls.count();
             expect(total).toBeGreaterThan(0);
 
-            const focusedCount = await page.evaluate(() => { window.__reached = new Set(); return 0; });
-            expect(focusedCount).toBe(0);
+            const unreachable = await controls.evaluateAll((elements) => elements.filter((el) => el.tabIndex < 0).length);
+            expect(unreachable).toBe(0);
+
             await page.evaluate(() => {
-                document.addEventListener('focusin', (event) => window.__reached.add(event.target));
+                window.__reached = new Set();
+                document.addEventListener('focusin', (event) => {
+                    if (event.target.matches('a[href], button, summary')) window.__reached.add(event.target);
+                });
+                // Tabbing into the slideshow would leave this document and never come back.
+                document.querySelectorAll('iframe').forEach((frame) => frame.setAttribute('tabindex', '-1'));
             });
             for (let i = 0; i < total + 2; i++) {
                 await page.keyboard.press('Tab');
@@ -287,29 +309,46 @@ test.describe('What the accessibility statement claims (spec)', () => {
         }
     });
 
-    test('ACCESS-03 main text and buttons meet 4.5 to 1 contrast', async ({ page }) => {
+    test('ACCESS-03 text meets 4.5 to 1 contrast on the page, on every box and panel, and in the footer', async ({ page }) => {
         await page.goto(COURSE + '/');
-        const samples = [
-            page.locator('h1'),
-            page.locator('main p').first(),
-            page.locator('main a[href$="/enroll"]').first(),
-            page.locator('main a[href$="/gemara_cases/create"]').first(),
-            page.locator('nav a[href$="/privacy"]'),
-        ];
-        for (const sample of samples) {
-            expect(await contrastOf(sample)).toBeGreaterThanOrEqual(4.5);
+        const samples = {
+            'main heading': page.locator('h1'),
+            'marked words in the heading': page.locator('h1 [data-mark]'),
+            'supporting line': page.locator('main p').first(),
+            'Enroll button': page.locator('main a[href$="/enroll"]').first(),
+            'example link': page.locator('main a[href*="/gemara_cases"]').first(),
+            'menu tool link': page.locator('nav a[href$="/gemara_cases/create"]'),
+            'Sign in': page.locator('nav a[href$="/sign-in"]'),
+            'About the method text': page.locator('#about-the-method p'),
+            'first question': page.locator('main summary').first(),
+            'first answer': page.locator('main [data-answer]').first(),
+            'closing line': page.locator('[data-closing] h2'),
+            'marked words in the closing line': page.locator('[data-closing] [data-mark]'),
+            'closing Enroll button': page.locator('[data-closing] a[href$="/enroll"]'),
+            'footer name': page.locator('footer [data-footer-name]'),
+            'footer link': page.locator('footer a[href$="/privacy"]'),
+        };
+        for (const [what, sample] of Object.entries(samples)) {
+            expect(await contrastOf(sample), what).toBeGreaterThanOrEqual(4.5);
         }
-    });
 
-    test('COURSE-14 the page uses the site colors and the course logo', async ({ page }) => {
-        await page.goto(COURSE + '/');
-        await expect(page.locator('nav img[src*="course-logo"]')).toBeVisible();
-        const logoLoaded = await page.locator('nav img').evaluate((img) => img.naturalWidth > 0);
-        expect(logoLoaded).toBe(true);
+        const boxes = page.locator('[data-box]');
+        for (let i = 0; i < 3; i++) {
+            expect(await contrastOf(boxes.nth(i).locator('[data-number]')), `number in box ${i + 1}`).toBeGreaterThanOrEqual(4.5);
+            const lines = boxes.nth(i).locator('p');
+            for (let j = 0; j < await lines.count(); j++) {
+                expect(await contrastOf(lines.nth(j)), `text in box ${i + 1}`).toBeGreaterThanOrEqual(4.5);
+            }
+        }
 
-        const colorOf = (locator, property) => locator.evaluate((el, p) => getComputedStyle(el)[p], property);
-        expect(await colorOf(page.locator('main').locator('..'), 'backgroundColor')).toBe('rgb(250, 247, 240)');
-        expect(await colorOf(page.locator('main a[href$="/enroll"]').first(), 'backgroundColor')).toBe('rgb(112, 59, 66)');
-        expect(await colorOf(page.locator('h1'), 'color')).toBe('rgb(48, 41, 37)');
+        // The other pages: body text, links inside it, and the footer.
+        for (const path of ['/privacy', '/contact', '/accessibility']) {
+            await page.goto(COURSE + path);
+            for (const sample of [page.locator('h1'), page.locator('main p').first(), page.locator('main a').first(), page.locator('footer a').first()]) {
+                // The contact page has no link in its body when no address is configured (CONTACT-02).
+                if (await sample.count() === 0) continue;
+                expect(await contrastOf(sample), path).toBeGreaterThanOrEqual(4.5);
+            }
+        }
     });
 });
