@@ -74,6 +74,8 @@ Scenarios are marked with how they were established:
 | [`case-list.md`](case-list.md) | Filters, search, ordering, pagination, delete | LIST |
 | [`authorization.md`](authorization.md) | Ownership rules across every action | AUTHZ |
 | [`auth.md`](auth.md) | Login, register, logout, verification, reset, OAuth | AUTH |
-| [`course-landing.md`](course-landing.md) | Course address, landing page, enrolling | COURSE, ENROLL |
+| [`course-landing.md`](course-landing.md) | Course address, landing page | COURSE |
+| [`enrollment.md`](enrollment.md) | Enrolling, intake form, my course page | ENROLL |
+| [`site-pages.md`](site-pages.md) | Privacy, contact and accessibility pages | PRIVACY, CONTACT, ACCESS |
 
 The eleven baseline domains are written. New domains are added as the work is specified.

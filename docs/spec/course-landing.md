@@ -13,12 +13,8 @@ The wording lives in `lang/en/course.php`, so it can be edited without touching 
 scenarios deliberately do not quote it. The page is English only for now; Hebrew is one more file,
 `lang/he/course.php`, when it is wanted.
 
-## Enrolling
-
-Enrollment here is the first slice of a longer flow. Enroll gets a visitor an account and brings
-them back to the course. The goal question, the kavod pledge and the enrollment record come in the
-next change, inside this same step, so these scenario IDs stay valid when they arrive. Which sign-in
-methods the flow offers is decided in that change as well.
+Enrolling is specified in `enrollment.md`, and the privacy, contact and accessibility pages in
+`site-pages.md`.
 
 ## Wording
 
@@ -83,12 +79,9 @@ Feature: Course landing page
     Then there is an About the method section on the page
 
   # US-W1
-  Scenario: COURSE-08 - The navigation offers About the method and Contact    (specified)
+  Scenario: COURSE-08 - The navigation offers About the method                (specified)
     When I open the course landing page
     Then the navigation links to the About the method section
-    And the navigation has a Contact link to the configured email address
-    When no contact address is configured
-    Then the Contact link is not shown
 
   # US-W5
   Scenario: COURSE-09 - The top of the page reflects whether I am signed in   (specified)
@@ -105,6 +98,7 @@ Feature: Course landing page
     Given a phone-width screen
     When I open the course landing page
     Then the page does not scroll sideways
+    And every link in the top bar can be reached, with the menu open
     And the Enroll link is visible without scrolling
 
   # US-W1
@@ -124,20 +118,26 @@ Feature: Course landing page
     And I sign in
     Then I am back on the course landing page
 
-Feature: Enrolling from the course landing page
+  # US-W8
+  Scenario: COURSE-13 - An enrolled student is not asked to enroll again      (specified)
+    Given I am enrolled
+    When I open the course landing page
+    Then every Enroll link is replaced by a link to my course page
 
-  # US-W3
-  Scenario: ENROLL-01 - Enrolling as a guest creates an account and returns   (specified)
-    Given I am not signed in
-    When I choose Enroll on the course landing page
-    Then I am asked to register
-    When I register
-    Then I am back on the course landing page, signed in
+  Scenario: COURSE-14 - The site's colors and logo are used                   (specified)
+    When I open the course landing page
+    Then the page uses the site's color scheme and the course logo
 
-  # US-W4
-  Scenario: ENROLL-02 - Enrolling while signed in does not ask me to sign in  (specified)
-    Given I am signed in
-    When I choose Enroll on the course landing page
-    Then I am not asked to sign in or register
-    And I am back on the course landing page with a confirmation
+  # US-W1
+  Scenario: COURSE-15 - On a phone the top bar collapses into a menu          (specified)
+    Given a phone-width screen
+    When I open any course page
+    Then next to the logo I see only "Sign in", or "Sign out" if I am signed in, and a menu icon
+    When I open the menu, by tapping or with the keyboard
+    Then I see About the method, Contact, Privacy and Accessibility
+    And my name, if I am signed in
+    When I choose a link, tap outside the menu, or press Escape
+    Then the menu closes
+    Given a computer-width screen
+    Then there is no menu icon and all the links show in the top bar
 ```

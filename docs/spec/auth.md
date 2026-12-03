@@ -26,10 +26,14 @@ rather than shown the form.
 ## Google OAuth
 
 `/auth/google` redirects to Google; `/auth/callback` looks the user up by `google_id` and logs them
-in, or creates a new user with the Google profile's name and email. Two things to know about the
-created account: the password is a fixed dummy string (`encrypt('123456dummy')`), and the callback
-is wrapped in a `try/catch` ending in `dd($e->getMessage())` — an OAuth failure dumps to the
-browser rather than showing an error page.
+in, or creates a new user with the Google profile's name and email. The created account has a random
+password that is discarded, so only Google can sign in to it. After signing in, the person returns to
+where they were headed, or to the home page if they were not headed anywhere.
+
+An email address that already has a password account is not linked to Google, even though Google has
+verified it. Registration does not verify email, so anyone could register someone else's address with
+a password and wait. Linking would then give that person access to the real owner's account. The
+visitor is told to sign in with their password instead.
 
 ---
 
@@ -117,7 +121,8 @@ Scenario: AUTH-36 - An OAuth failure is handled, not dumped               (code)
   # and returns the user to the login page with a message.
   Given the Google callback fails
   When I am returned to the application
-  Then I am on the login page with an explanation
+  Then I am on the login page
+  And I can see the message "Google sign-in did not complete, please try again"
   And the exception text is not shown to me
 
 Scenario: AUTH-37 - A Google-registered user is told how to sign in       (code)
@@ -129,4 +134,13 @@ Scenario: AUTH-37 - A Google-registered user is told how to sign in       (code)
   When I try to sign in with email and password
   Then I am told to use Google, or to reset my password to set one
   And an ordinary account still gets the generic failure message
+
+Scenario: AUTH-38 - Google with an email that has a password account      (specified)
+  Given an account with a password exists for my email
+  When I complete the Google callback with that email
+  Then I am on the login page
+  And I can see a message telling me to sign in with my password
+  And I am not signed in
+  And no second account is created
+  And the existing account is not linked to Google
 ```
