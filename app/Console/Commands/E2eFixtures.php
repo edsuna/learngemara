@@ -25,6 +25,7 @@ class E2eFixtures extends Command
     public const EMAIL = 'e2e-fixture@example.test';
     public const PASSWORD = 'e2e-fixture-password';
     public const TAG = 'E2E-FIXTURE';
+    public const ENROLLING_PREFIX = 'e2e-enroll-';
 
     public function handle(): int
     {
@@ -90,6 +91,10 @@ class E2eFixtures extends Command
         }
 
         GemaraCase::where('title', 'like', '%' . self::TAG . '%')->delete();
+
+        // Accounts the enrollment journey registers through the browser. Their
+        // enrollments go with them.
+        User::where('email', 'like', self::ENROLLING_PREFIX . '%@example.test')->delete();
 
         return self::SUCCESS;
     }

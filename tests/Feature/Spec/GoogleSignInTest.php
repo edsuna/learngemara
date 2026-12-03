@@ -135,4 +135,37 @@ class GoogleSignInTest extends TestCase
         // The exception text must not be handed to the visitor.
         $this->assertStringNotContainsString('invalid state', (string) session('error'));
     }
+
+    /** AUTH-36 - The message can actually be seen on the login page. */
+    #[Test]
+    public function a_failed_google_callback_shows_the_message_on_the_login_page(): void
+    {
+        $provider = Mockery::mock('Laravel\Socialite\Contracts\Provider');
+        $provider->shouldReceive('user')->andThrow(new \RuntimeException('invalid state'));
+        Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
+
+        $this->followingRedirects()
+            ->get('/auth/callback')
+            ->assertOk()
+            ->assertSee('Google sign-in did not complete, please try again')
+            ->assertDontSee('invalid state');
+    }
+
+    /** AUTH-38 - Google with an email that has a password account. */
+    #[Test]
+    public function google_with_an_email_that_has_a_password_account_is_told_to_use_the_password(): void
+    {
+        $existing = User::factory()->create(['email' => 'taken@example.com', 'google_id' => null]);
+
+        $this->fakeGoogleUser('google-other', 'Someone Else', 'taken@example.com');
+
+        $this->followingRedirects()
+            ->get('/auth/callback')
+            ->assertOk()
+            ->assertSee(trans('auth.google_email_taken'));
+
+        $this->assertGuest();
+        $this->assertSame(1, User::count(), 'no second account may be created');
+        $this->assertNull($existing->fresh()->google_id, 'the accounts must not be linked');
+    }
 }

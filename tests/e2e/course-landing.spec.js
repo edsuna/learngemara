@@ -77,26 +77,6 @@ test.describe('Course landing page (spec)', () => {
         await expect(page.locator('nav a[href$="/sign-in"]')).toBeVisible();
     });
 
-    test('ENROLL-01 enrolling as a guest asks for an account', async ({ page }) => {
-        // The registration itself is in PHPUnit, whose database rolls back;
-        // registering here would leave an account in the development database.
-        await page.goto(COURSE + '/');
-        await enrollLink(page).click();
-        await expect(page).toHaveURL(COURSE + '/register');
-        await expect(page.locator('#password_confirmation')).toBeVisible();
-    });
-
-    test('ENROLL-02 enrolling while signed in does not ask to sign in', async ({ page }) => {
-        await page.goto(COURSE + '/sign-in');
-        await page.fill('input[type="email"]', FIXTURE.email);
-        await page.fill('input[type="password"]', FIXTURE.password);
-        await page.locator('button[type="submit"]').first().click();
-        await expect(page).toHaveURL(COURSE + '/');
-
-        await enrollLink(page).click();
-        await expect(page).toHaveURL(COURSE + '/');
-        await expect(page.locator('[role="status"]')).toBeVisible();
-    });
 });
 
 test.describe('Course landing page on a phone (spec)', () => {

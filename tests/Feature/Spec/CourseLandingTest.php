@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Spec;
 
+use App\Models\Enrollment;
 use App\Models\GemaraCase;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -155,26 +156,12 @@ class CourseLandingTest extends TestCase
             ->assertSee(__('course.about_method_body'));
     }
 
-    /** COURSE-08 - The navigation offers About the method and the configured Contact address. */
+    /** COURSE-08 - The navigation offers About the method. */
     #[Test]
-    public function the_navigation_links_to_the_method_and_the_contact_address(): void
+    public function the_navigation_links_to_the_method(): void
     {
-        config()->set('course.contact_email', 'contact@example.test');
-
         $this->get(self::COURSE . '/')
-            ->assertSee('href="#about-the-method"', false)
-            ->assertSee('href="mailto:contact@example.test"', false);
-    }
-
-    /** COURSE-08 - With no contact address, the Contact link is not shown. */
-    #[Test]
-    public function no_contact_link_without_a_contact_address(): void
-    {
-        config()->set('course.contact_email', null);
-
-        $this->get(self::COURSE . '/')
-            ->assertOk()
-            ->assertDontSee('mailto:', false);
+            ->assertSee('href="#about-the-method"', false);
     }
 
     /** COURSE-09 - A guest is offered Sign in. */
@@ -243,36 +230,25 @@ class CourseLandingTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    /** ENROLL-01 - Enrolling as a guest asks for an account and returns to the course. */
+    /** COURSE-13 - An enrolled student is not asked to enroll again. */
     #[Test]
-    public function enrolling_as_a_guest_registers_and_returns_to_the_course(): void
+    public function an_enrolled_student_is_not_asked_to_enroll_again(): void
     {
-        $this->get(self::COURSE . '/enroll')
-            ->assertRedirect(self::COURSE . '/register');
-
-        Livewire::test('auth.register')
-            ->set('name', 'New Student')
-            ->set('email', 'new-student@example.test')
-            ->set('password', 'a-good-password')
-            ->set('passwordConfirmation', 'a-good-password')
-            ->call('register')
-            ->assertRedirect(self::COURSE);
-
-        $this->assertAuthenticated();
+        $this->actingAs(Enrollment::factory()->create()->user)
+            ->get(self::COURSE . '/')
+            ->assertSee(__('course.go_to_my_course'))
+            ->assertSee('href="' . self::COURSE . '/my-course"', false)
+            ->assertDontSee('href="' . self::COURSE . '/enroll"', false);
     }
 
-    /** ENROLL-02 - Enrolling while signed in does not ask to sign in. */
+    /** COURSE-13 - Someone signed in but not enrolled is still offered Enroll. */
     #[Test]
-    public function enrolling_while_signed_in_returns_with_a_confirmation(): void
+    public function someone_not_enrolled_is_still_offered_enroll(): void
     {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)
-            ->followingRedirects()
-            ->get(self::COURSE . '/enroll')
-            ->assertOk()
-            ->assertSee(__('course.enrolled_notice'))
-            ->assertSee(__('course.promise'));
+        $this->actingAs(User::factory()->create())
+            ->get(self::COURSE . '/')
+            ->assertSee('href="' . self::COURSE . '/enroll"', false)
+            ->assertDontSee(__('course.go_to_my_course'));
     }
 
     /** The enroll and sign-in steps exist only on the course address. */
@@ -283,13 +259,23 @@ class CourseLandingTest extends TestCase
         $this->get('/sign-in')->assertNotFound();
     }
 
-    /** Every piece of copy the template reads exists, so nothing renders as a raw key. */
+    /** Every piece of copy the templates read exists, so nothing renders as a raw key. */
     #[Test]
     public function every_copy_key_exists(): void
     {
         $keys = ['promise', 'supporting', 'enroll', 'use_tool', 'example_case', 'how_heading',
             'point_1', 'point_2', 'point_3', 'about_method_heading', 'about_method_body', 'closing',
-            'sign_in', 'sign_out', 'contact', 'about_method_link', 'enrolled_notice', 'meta_description'];
+            'sign_in', 'sign_out', 'contact', 'about_method_link', 'meta_description',
+            'go_to_my_course', 'privacy_link', 'accessibility_link',
+            'intake_heading', 'goal_label', 'age_label', 'stage_label', 'pledge_label', 'intake_submit',
+            'intake_notice', 'register_notice', 'notice_link',
+            'menu_label', 'goal_too_long', 'pledge_required', 'age_invalid', 'under_13',
+            'my_course_heading', 'my_course_body',
+            'privacy_heading', 'privacy_effective', 'privacy_who', 'privacy_collected', 'privacy_required',
+            'privacy_recipients', 'privacy_not_sold', 'privacy_tracking', 'privacy_rights', 'privacy_minors',
+            'privacy_under_13', 'privacy_retention', 'privacy_changes',
+            'contact_heading', 'contact_who', 'contact_purposes',
+            'access_heading', 'access_measures', 'access_not_reviewed', 'access_contact', 'access_updated'];
 
         foreach ($keys as $key) {
             $this->assertTrue(Lang::has('course.' . $key), "missing lang key $key");
