@@ -1,7 +1,7 @@
 # Privacy, contact and accessibility pages
 
 These pages live on the course address, are open to everyone without an account, and are linked from
-the top bar of every course page. Their wording lives in `lang/en/course.php` so it can be edited
+the footer of every course page. Their wording lives in `lang/en/course.php` so it can be edited
 without touching a template.
 
 ## Why the pages say what they say
@@ -61,9 +61,9 @@ Feature: Privacy
     And it says how long data is kept
     And it says how changes to the policy are announced
 
-  Scenario: PRIVACY-06 - The top bar links to the privacy policy              (specified)
+  Scenario: PRIVACY-06 - The footer links to the privacy policy               (specified)
     When I open any course page
-    Then the top bar has a link with the word "Privacy" that leads to the policy
+    Then the footer has a link with the word "Privacy" that leads to the policy
 
   Scenario: PRIVACY-07 - The intake form carries a notice                     (specified)
     When I open the intake form
@@ -92,9 +92,9 @@ Feature: Contact
     Then the page still loads
     And there is no empty email link
 
-  Scenario: CONTACT-03 - The top bar links to the contact page                (specified)
+  Scenario: CONTACT-03 - The footer links to the contact page                 (specified)
     When I open any course page
-    Then the top bar has a Contact link that leads to the contact page
+    Then the footer has a Contact link that leads to the contact page
 
 Feature: Accessibility
 
@@ -106,16 +106,17 @@ Feature: Accessibility
     And I see when it was last updated
     And it does not claim full compliance
 
-  Scenario: ACCESS-02 - The top bar links to the accessibility statement      (specified)
+  Scenario: ACCESS-02 - The footer links to the accessibility statement       (specified)
     When I open any course page
-    Then the top bar has an Accessibility link that leads to the statement
+    Then the footer has an Accessibility link that leads to the statement
 
   Scenario: ACCESS-03 - The measures the statement claims are true            (specified)
     When I open a course page
     Then there is one main heading and the headings are in order
     And images have text alternatives
-    And links and buttons can be reached with the keyboard
+    And links, buttons and questions can be reached with the keyboard
     And the main text and button colors meet the contrast the statement claims
+    And so does text on every colored box and panel, and in the footer
 
   Scenario: ACCESS-04 - These pages fit a phone                               (specified)
     Given a phone-width screen
