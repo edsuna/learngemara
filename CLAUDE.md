@@ -146,15 +146,26 @@ same commit produced different CSS. With explicit sources they build byte-identi
 - **Styles:** Tailwind CSS v4, configured via the `@tailwindcss/vite` plugin (no `tailwind.config.js`); entry stylesheet `resources/css/app.css`
 
 ### Color scheme
-Course pages use the named colors defined in the `@theme` block of `resources/css/app.css`, never raw color codes, so a change there reaches every page that uses them. The tool's pages keep their existing colors for now.
+Course pages follow Atara's design. Every color, font and corner shape they use is a named value in the `@theme` block of `resources/css/app.css`. Templates use the names, never a raw color code, font name or one-off size, so a change there reaches every course page. `COURSE-18` fails the build if a course template writes a raw value. The tool's pages keep their existing colors for now.
+
+Colors are named by what they are for:
 
 | Name | Use for |
 |---|---|
-| `paper` | Main background |
-| `oxblood` | Logo, buttons, selected elements |
-| `oak` | Small accents only. Too light for text on `paper` |
-| `linen` | Lesson panels, gentle separation |
-| `ink` | Text |
+| `paper` | Page background |
+| `ink` | Text, buttons, the dark panels |
+| `act` | First numbered box, the mark on the headline. Too light for text on `paper` |
+| `conditions` | Second numbered box. Too light for text on `paper` |
+| `ruling` | Third numbered box, the mark and button on the closing panel, the edge of an error message. Too light for text on `paper` |
+| `wash` | Questions panel, notices |
+| `card` | White surfaces inside a picture or a form, text on `ink` |
+| `line` | Thin grey lines inside pictures |
+
+Text on `act`, `conditions`, `ruling`, `wash` and `paper` is always `ink`; text on `ink` is `card`. Those pairs meet 4.5 to 1 contrast.
+
+Fonts are `font-display` (headings), `font-body` (text) and `font-hebrew`, self-hosted from `@fontsource` packages and imported at the top of `app.css`. Import only the weights in use. Corners are `rounded-panel`, `rounded-box`, `rounded-field`, `rounded-mark` and `rounded-button`.
+
+Shared parts live in `resources/views/components/course/`: `button`, `panel`, `heading`, `mark`, `box`, `question`. Build a course page from these rather than repeating their classes. All wording, including the questions and answers, lives in `lang/en/course.php`.
 
 ### Data Flow
 Forms submit via AJAX (Alpine.js → POST/PUT to GemaraCaseController → JSON response). Livewire handles the case listing page with real-time filtering. The `/api/tractates` endpoint provides tractate data for form dropdowns.

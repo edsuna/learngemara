@@ -8,10 +8,16 @@
 return [
 
     'page_title' => 'The Analytic Skillset Course',
-    'meta_description' => 'A free course from David Suna. Learn to analyze a case in Gemara the way an expert does.',
+    'meta_description' => 'A free course. Learn to analyze a case in Gemara the way an expert does.',
 
+    // The headline, and the words in it that carry the highlight mark. The marked
+    // words must appear in the headline exactly, or the headline shows unmarked.
     'promise' => 'Learn to analyze a case in Gemara the way an expert does.',
-    'supporting' => 'A free five-week course from David Suna. A couple of minutes a day builds the first skills you need to learn Gemara on your own.',
+    'promise_mark' => 'the way an expert does.',
+    'supporting' => 'A free five-week course. A couple of minutes a day builds the first skills you need to learn Gemara on your own.',
+
+    // The round badge beside the headline.
+    'badge' => 'Free · Five weeks · 2 min a day',
 
     'enroll' => 'Enroll, it\'s free',
     'go_to_my_course' => 'Go to my course',
@@ -21,12 +27,38 @@ return [
     'how_heading' => 'How it works',
     'point_1' => 'Watch 2 minutes a day.',
     'point_2' => 'Practice on real cases until the skill is yours.',
-    'point_3' => 'Keep using it. These are the first building blocks, and they stay with you in all your learning.',
+    'point_3' => 'Keep using it.',
+    'point_3_more' => 'These are the first building blocks, and they stay with you in all your learning.',
+
+    // Words inside the three pictures. They are decoration and are not read aloud.
+    // The last choice is the one shown as the right answer.
+    'picture_video_at' => '0:48',
+    'picture_video_length' => '2:00',
+    'picture_practice_case' => 'מצא פירות מפוזרין… הרי אלו שלו',
+    'picture_practice_question' => 'Which words are the ruling?',
+    'picture_practice_choices' => ['מצא פירות', 'מפוזרין', 'הרי אלו שלו'],
 
     'about_method_heading' => 'About the method',
     'about_method_body' => 'Every case in Gemara has a structure: an act, a ruling, and the conditions it depends on, like who, when, where and how. This course teaches you to see that structure and lay it out yourself, one case at a time, until it becomes the way you read.',
 
+    // Questions and answers. The page shows however many pairs are listed here, in
+    // this order, with the first one open. DRAFT ANSWERS: placeholders until the
+    // final wording arrives.
+    'faq_heading' => 'Questions & answers',
+    'faq' => [
+        ['q' => 'Is it really free?', 'a' => 'Yes. The course is free.'],
+        ['q' => 'How much time does it take?', 'a' => 'A couple of minutes a day, for about five weeks. Each day has a short video and a little practice.'],
+        ['q' => 'What if I never learned Gemara before?', 'a' => 'You can start here. The course is designed for beginners and experts alike. It teaches one skill at a time, step by step, in a way that is easy to pick up.'],
+        ['q' => 'What if I have a lot of experience learning Gemara?', 'a' => 'It is for you too. Analyzing a case is a skill anyone can learn, and the course teaches it in a smart, systematic way that sharpens the learning you already do.'],
+        ['q' => 'What is the tool?', 'a' => 'A website where you lay out a case from the Gemara: the act, the ruling and the conditions it depends on. You practice with it during the course and can keep using it afterward.'],
+        ['q' => 'Do I need an account?', 'a' => 'Not to look. You can see a real analyzed case with no account. You need an account to enroll and to save cases of your own.'],
+    ],
+
+    // The closing line, and the words in it that carry the highlight mark.
     'closing' => 'Start analyzing Gemara like an expert.',
+    'closing_mark' => 'like an expert.',
+
+    'footer_name' => 'How to Learn Gemara',
 
     'sign_in' => 'Sign in',
     'sign_out' => 'Sign out',

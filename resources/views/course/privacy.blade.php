@@ -26,7 +26,7 @@
             @elseif ($body === 'privacy_under_13')
                 <p class="mt-2">{{ __('course.privacy_minors') }}</p>
             @elseif ($body === 'privacy_who' || $body === 'privacy_rights')
-                <p class="mt-2"><a href="{{ route('course.contact') }}" class="font-medium text-oxblood underline">{{ __('course.privacy_contact_link') }}</a></p>
+                <p class="mt-2"><a href="{{ route('course.contact') }}" class="font-medium text-ink underline">{{ __('course.privacy_contact_link') }}</a></p>
             @endif
         @endforeach
     </article>

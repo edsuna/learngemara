@@ -10,7 +10,7 @@
         <p class="mt-4 text-lg">{{ __('course.access_not_reviewed') }}</p>
         <p class="mt-4 text-lg">
             {{ __('course.access_contact') }}
-            <a href="{{ route('course.contact') }}" class="font-medium text-oxblood underline">{{ __('course.contact') }}</a>
+            <a href="{{ route('course.contact') }}" class="font-medium text-ink underline">{{ __('course.contact') }}</a>
         </p>
         <p class="mt-4 text-sm">{{ __('course.access_updated') }}</p>
     </section>

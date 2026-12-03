@@ -412,7 +412,8 @@ class CourseLandingTest extends TestCase
         ];
 
         foreach ($templates as $file) {
-            $source = File::get($file->getPathname());
+            // Comments are never sent to the browser, and their prose is not styling.
+            $source = preg_replace('~\{\{--.*?--\}\}~s', '', File::get($file->getPathname()));
             foreach ($raw as $what => $pattern) {
                 $this->assertSame(0, preg_match($pattern, $source, $hit), basename($file->getPathname()) . " writes $what: " . ($hit[0] ?? ''));
             }

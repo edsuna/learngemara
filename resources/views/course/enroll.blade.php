@@ -11,25 +11,25 @@
 
             <div>
                 <label for="goal" class="block font-medium">{{ __('course.goal_label') }}</label>
-                <textarea id="goal" name="goal" rows="4" maxlength="1000" class="mt-2 w-full rounded-lg border border-oak bg-white p-3">{{ old('goal') }}</textarea>
+                <textarea id="goal" name="goal" rows="4" maxlength="1000" class="mt-2 w-full rounded-field border border-ink bg-card p-3">{{ old('goal') }}</textarea>
                 @error('goal')
-                    <p role="alert" class="mt-2 text-sm font-medium text-oxblood">{{ $message }}</p>
+                    <p role="alert" class="mt-2 border-l-4 border-ruling pl-3 text-sm font-semibold text-ink">{{ $message }}</p>
                 @enderror
             </div>
 
             <div>
                 <label for="age" class="block font-medium">{{ __('course.age_label') }}</label>
-                <input id="age" name="age" type="number" value="{{ old('age') }}" class="mt-2 w-32 rounded-lg border border-oak bg-white p-3">
+                <input id="age" name="age" type="number" value="{{ old('age') }}" class="mt-2 w-32 rounded-field border border-ink bg-card p-3">
                 @error('age')
-                    <p role="alert" class="mt-2 text-sm font-medium text-oxblood">{{ $message }}</p>
+                    <p role="alert" class="mt-2 border-l-4 border-ruling pl-3 text-sm font-semibold text-ink">{{ $message }}</p>
                 @enderror
             </div>
 
             <div>
                 <label for="life_stage" class="block font-medium">{{ __('course.stage_label') }}</label>
-                <input id="life_stage" name="life_stage" type="text" maxlength="100" value="{{ old('life_stage') }}" class="mt-2 w-full rounded-lg border border-oak bg-white p-3">
+                <input id="life_stage" name="life_stage" type="text" maxlength="100" value="{{ old('life_stage') }}" class="mt-2 w-full rounded-field border border-ink bg-card p-3">
                 @error('life_stage')
-                    <p role="alert" class="mt-2 text-sm font-medium text-oxblood">{{ $message }}</p>
+                    <p role="alert" class="mt-2 border-l-4 border-ruling pl-3 text-sm font-semibold text-ink">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -39,16 +39,16 @@
                     <span>{{ __('course.pledge_label') }}</span>
                 </label>
                 @error('pledge')
-                    <p role="alert" class="mt-2 text-sm font-medium text-oxblood">{{ $message }}</p>
+                    <p role="alert" class="mt-2 border-l-4 border-ruling pl-3 text-sm font-semibold text-ink">{{ $message }}</p>
                 @enderror
             </div>
 
-            <p class="rounded-lg bg-linen p-4 text-sm">
+            <p class="rounded-field bg-wash p-4 text-sm">
                 {{ __('course.intake_notice') }}
-                <a href="{{ route('course.privacy') }}" class="font-medium text-oxblood underline">{{ __('course.notice_link') }}</a>
+                <a href="{{ route('course.privacy') }}" class="font-medium text-ink underline">{{ __('course.notice_link') }}</a>
             </p>
 
-            <button type="submit" class="w-full sm:w-auto cursor-pointer rounded-lg bg-oxblood px-8 py-3 font-semibold text-paper hover:opacity-90">{{ __('course.intake_submit') }}</button>
+            <x-course.button type="submit" class="w-full sm:w-auto">{{ __('course.intake_submit') }}</x-course.button>
         </form>
     </section>
 @endsection
