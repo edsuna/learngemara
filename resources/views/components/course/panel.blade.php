@@ -8,4 +8,4 @@
     };
 @endphp
 
-<div data-panel {{ $attributes->class("rounded-panel px-6 py-10 sm:px-12 sm:py-14 $look") }}>{{ $slot }}</div>
+<div data-panel {{ $attributes->class("rounded-panel px-6 py-8 sm:px-10 sm:py-10 $look") }}>{{ $slot }}</div>

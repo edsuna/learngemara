@@ -11,8 +11,8 @@
     };
 @endphp
 
-<li data-box {{ $attributes->class("flex min-w-0 flex-col gap-5 rounded-box p-7 text-ink $look") }}>
-    <span data-number aria-hidden="true" class="font-display text-6xl font-extrabold leading-none tracking-tighter">{{ sprintf('%02d', $number) }}</span>
+<li data-box {{ $attributes->class("flex min-w-0 flex-col gap-4 rounded-box p-6 text-ink $look") }}>
+    <span data-number aria-hidden="true" class="font-display text-4xl font-extrabold leading-none tracking-tighter">{{ sprintf('%02d', $number) }}</span>
     <div data-picture aria-hidden="true" class="flex h-64 items-center justify-center">{{ $picture }}</div>
     <div>{{ $slot }}</div>
 </li>

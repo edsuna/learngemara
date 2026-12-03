@@ -13,9 +13,9 @@
     $at = $phrase === '' ? false : mb_strpos($text, $phrase);
 
     $look = match ($shape . ':' . $tone) {
-        'block:act' => 'rounded-mark bg-act px-3 text-ink box-decoration-clone',
-        'block:conditions' => 'rounded-mark bg-conditions px-3 text-ink box-decoration-clone',
-        'block:ruling' => 'rounded-mark bg-ruling px-3 text-ink box-decoration-clone',
+        'block:act' => 'rounded-mark bg-act px-3 text-ink box-decoration-clone sm:whitespace-nowrap',
+        'block:conditions' => 'rounded-mark bg-conditions px-3 text-ink box-decoration-clone sm:whitespace-nowrap',
+        'block:ruling' => 'rounded-mark bg-ruling px-3 text-ink box-decoration-clone sm:whitespace-nowrap',
         'band:conditions' => 'mark-band mark-conditions motion-safe:animate-mark',
         'band:ruling' => 'mark-band mark-ruling motion-safe:animate-mark',
         default => 'mark-band mark-act motion-safe:animate-mark',

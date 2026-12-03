@@ -17,7 +17,7 @@
 @section('main')
     <section class="flex flex-col gap-8 pb-10 pt-6 sm:pb-12 sm:pt-12 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
         <div class="flex min-w-0 flex-col gap-6 lg:max-w-4xl">
-            <h1 class="font-display text-4xl font-extrabold leading-none tracking-tight sm:text-6xl lg:text-hero">
+            <h1 class="font-display text-4xl font-extrabold leading-none tracking-tight text-balance sm:text-5xl lg:text-hero">
                 <x-course.mark :text="__('course.promise')" :phrase="__('course.promise_mark')" tone="act" />
             </h1>
             <p class="max-w-xl text-lg sm:text-xl">{{ __('course.supporting') }}</p>
@@ -30,7 +30,7 @@
         </div>
 
         {{-- The badge stands still: nothing on the page moves without end. --}}
-        <div data-badge class="size-40 shrink-0 self-center sm:size-52">
+        <div data-badge class="size-40 shrink-0 self-center">
             <svg class="size-full" viewBox="0 0 200 200" role="img" aria-label="{{ __('course.badge') }}">
                 <defs><path id="badge-circle" d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0" /></defs>
                 <circle cx="100" cy="100" r="99" class="fill-act" />
@@ -48,32 +48,32 @@
         </section>
     @endif
 
-    <section aria-labelledby="how-it-works" class="flex flex-col gap-8 pt-16 sm:pt-24">
+    <section aria-labelledby="how-it-works" class="flex flex-col gap-6 pt-16">
         <x-course.heading id="how-it-works">{{ __('course.how_heading') }}</x-course.heading>
 
         <ol data-boxes class="grid gap-5 lg:grid-cols-3">
             <x-course.box number="1" tone="act">
                 <x-slot:picture>@include('course.pictures.watch')</x-slot:picture>
-                <p class="font-display text-2xl font-bold leading-tight">{{ __('course.point_1') }}</p>
+                <p class="font-display text-xl font-bold leading-tight">{{ __('course.point_1') }}</p>
             </x-course.box>
 
             <x-course.box number="2" tone="conditions">
                 <x-slot:picture>@include('course.pictures.practice')</x-slot:picture>
-                <p class="font-display text-2xl font-bold leading-tight">{{ __('course.point_2') }}</p>
+                <p class="font-display text-xl font-bold leading-tight">{{ __('course.point_2') }}</p>
             </x-course.box>
 
             <x-course.box number="3" tone="ruling">
                 <x-slot:picture>@include('course.pictures.keep')</x-slot:picture>
-                <p class="font-display text-2xl font-bold leading-tight">{{ __('course.point_3') }}</p>
+                <p class="font-display text-xl font-bold leading-tight">{{ __('course.point_3') }}</p>
                 <p class="mt-2">{{ __('course.point_3_more') }}</p>
             </x-course.box>
         </ol>
     </section>
 
     {{-- No highlight marks here: highlighting is not part of what the course teaches (COURSE-20). --}}
-    <section id="about-the-method" class="grid scroll-mt-4 gap-6 py-16 sm:py-24 lg:grid-cols-3 lg:gap-10">
+    <section id="about-the-method" class="grid scroll-mt-4 gap-6 py-16 lg:grid-cols-3 lg:gap-10">
         <x-course.heading>{{ __('course.about_method_heading') }}</x-course.heading>
-        <p class="text-xl leading-relaxed sm:text-2xl sm:leading-relaxed lg:col-span-2">{{ __('course.about_method_body') }}</p>
+        <p class="text-lg leading-relaxed sm:text-xl sm:leading-relaxed lg:col-span-2">{{ __('course.about_method_body') }}</p>
     </section>
 
     <section aria-labelledby="questions">
@@ -88,8 +88,8 @@
         </x-course.panel>
     </section>
 
-    <section data-closing class="pb-4 pt-16 sm:pt-20">
-        <x-course.panel tone="ink" class="flex flex-col items-center gap-8 text-center">
+    <section data-closing class="pb-4 pt-16">
+        <x-course.panel tone="ink" class="flex flex-col items-center gap-6 text-center">
             <x-course.heading size="closing" class="max-w-4xl">
                 <x-course.mark :text="__('course.closing')" :phrase="__('course.closing_mark')" tone="ruling" shape="block" />
             </x-course.heading>
