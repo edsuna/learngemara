@@ -81,6 +81,16 @@
                     </span>
                 </div>
             </form>
+            <div class="text-center mt-6">
+                Or continue with
+            </div>
+            <a href="{{ url('auth/google') }}" class="mt-6 flex justify-center w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-500 focus:outline-none focus:border-indigo-700 focus:ring-indigo-500 active:bg-indigo-700 transition duration-150 ease-in-out">
+                Google
+            </a>
+            <p class="mt-6 text-xs text-gray-600 leading-5">
+                {{ __('course.register_notice') }}
+                <a href="{{ route('course.privacy') }}" class="font-medium text-indigo-600 underline">{{ __('course.notice_link') }}</a>
+            </p>
         </div>
     </div>
 </div>

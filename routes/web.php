@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Course\EnrollmentController;
 use App\Http\Controllers\Course\EntryController;
 use App\Http\Controllers\Course\LandingController;
 use App\Http\Controllers\Home;
@@ -24,6 +25,17 @@ Route::domain(config('course.domain'))->name('course.')->group(function () {
     Route::get('/', LandingController::class)->name('landing');
     Route::get('enroll', [EntryController::class, 'enroll'])->name('enroll');
     Route::get('sign-in', [EntryController::class, 'signIn'])->name('signin');
+
+    Route::middleware('auth')->group(function () {
+        Route::get('enroll/about-you', [EnrollmentController::class, 'create'])->name('enroll.about');
+        Route::post('enroll/about-you', [EnrollmentController::class, 'store'])
+            ->name('enroll.store');
+        Route::get('my-course', [EnrollmentController::class, 'show'])->name('my');
+    });
+
+    Route::view('privacy', 'course.privacy')->name('privacy');
+    Route::view('contact', 'course.contact')->name('contact');
+    Route::view('accessibility', 'course.accessibility')->name('accessibility');
 });
 
 Route::get('/', Home::class)->name('home');
@@ -67,7 +79,13 @@ Route::get('/auth/callback', function () {
 
         if ($finduser) {
             Auth::login($finduser);
-            return redirect('/');
+            return redirect()->intended('/');
+        } elseif (User::where('email', $user->email)->exists()) {
+            // Never link to an existing account. Registration does not verify
+            // email, so someone could register another person's address with a
+            // password, and linking would then let them into that person's
+            // account. AUTH-38.
+            return redirect()->route('login')->with('error', trans('auth.google_email_taken'));
         } else {
             $newUser = User::create([
                 'name' => $user->name,
@@ -81,7 +99,7 @@ Route::get('/auth/callback', function () {
             ]);
 
             Auth::login($newUser);
-            return redirect('/');
+            return redirect()->intended('/');
         }
     } catch (Throwable $e) {
         // Was dd($e->getMessage()), which dumped a debug page carrying the
@@ -90,6 +108,6 @@ Route::get('/auth/callback', function () {
         report($e);
 
         return redirect()->route('login')
-            ->with('error', 'Google sign-in did not complete. Please try again, or sign in with your email and password.');
+            ->with('error', trans('auth.google_failed'));
     }
 });

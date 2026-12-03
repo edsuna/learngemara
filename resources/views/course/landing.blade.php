@@ -8,13 +8,18 @@
     <meta property="og:description" content="{{ __('course.meta_description') }}">
 @endpush
 
+@php
+    $primaryLink = $enrolled ? route('course.my') : route('course.enroll');
+    $primaryLabel = $enrolled ? __('course.go_to_my_course') : __('course.enroll');
+@endphp
+
 @section('main')
     <section class="py-8 sm:py-14 text-center">
         <h1 class="text-3xl sm:text-5xl font-semibold">{{ __('course.promise') }}</h1>
         <p class="mt-4 text-lg max-w-2xl mx-auto">{{ __('course.supporting') }}</p>
 
         <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <a href="{{ route('course.enroll') }}" class="w-full sm:w-auto rounded-lg bg-oxblood px-8 py-3 font-semibold text-paper hover:opacity-90">{{ __('course.enroll') }}</a>
+            <a href="{{ $primaryLink }}" class="w-full sm:w-auto rounded-lg bg-oxblood px-8 py-3 font-semibold text-paper hover:opacity-90">{{ $primaryLabel }}</a>
             <a href="{{ $toolLink }}" class="w-full sm:w-auto rounded-lg border-2 border-oak px-8 py-3 font-medium hover:bg-linen">{{ __('course.use_tool') }}</a>
         </div>
 
@@ -43,6 +48,6 @@
 
     <section class="py-10 border-t border-linen text-center">
         <p class="text-2xl font-semibold">{{ __('course.closing') }}</p>
-        <a href="{{ route('course.enroll') }}" class="mt-5 inline-block rounded-lg bg-oxblood px-8 py-3 font-semibold text-paper hover:opacity-90">{{ __('course.enroll') }}</a>
+        <a href="{{ $primaryLink }}" class="mt-5 inline-block rounded-lg bg-oxblood px-8 py-3 font-semibold text-paper hover:opacity-90">{{ $primaryLabel }}</a>
     </section>
 @endsection

@@ -24,7 +24,7 @@ return [
     /* An embeddable video address. Without one, no video block is shown. */
     'landing_video_url' => env('COURSE_LANDING_VIDEO_URL'),
 
-    /* Without an address, the Contact link is not shown. */
+    /* Without an address, the contact page shows no email link. */
     'contact_email' => env('COURSE_CONTACT_EMAIL'),
 
 ];

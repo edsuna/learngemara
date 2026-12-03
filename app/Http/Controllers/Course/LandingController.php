@@ -14,6 +14,7 @@ class LandingController extends Controller
             'toolLink' => $this->onTool(route('gemara_cases.create', [], false)),
             'exampleLink' => $this->onTool($this->examplePath()),
             'videoUrl' => config('course.landing_video_url'),
+            'enrolled' => (bool) auth()->user()?->enrollment,
         ]);
     }
 

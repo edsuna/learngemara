@@ -19,6 +19,10 @@
 
     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div class="px-4 py-8 bg-white shadow sm:rounded-lg sm:px-10">
+            @if (session('error'))
+                <p role="alert" class="mb-6 text-sm text-red-600">{{ session('error') }}</p>
+            @endif
+
             <form wire:submit="authenticate">
                 <div>
                     <label for="email" class="block text-sm font-medium text-gray-700 leading-5">
