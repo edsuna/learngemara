@@ -3,9 +3,9 @@
 @section('title', __('course.privacy_heading'))
 
 @section('main')
-    <article class="py-8 max-w-2xl mx-auto">
-        <h1 class="text-3xl font-semibold">{{ __('course.privacy_heading') }}</h1>
-        <p class="mt-2 text-sm">{{ __('course.privacy_effective') }}</p>
+    <x-course.plain-page>
+        <x-course.heading level="h1" size="page">{{ __('course.privacy_heading') }}</x-course.heading>
+        <p class="text-sm">{{ __('course.privacy_effective') }}</p>
 
         @foreach ([
             'privacy_who_heading' => 'privacy_who',
@@ -18,7 +18,7 @@
             'privacy_retention_heading' => 'privacy_retention',
             'privacy_changes_heading' => 'privacy_changes',
         ] as $heading => $body)
-            <h2 class="mt-8 text-xl font-semibold">{{ __('course.' . $heading) }}</h2>
+            <x-course.heading size="minor" class="mt-4">{{ __('course.' . $heading) }}</x-course.heading>
             <p class="mt-2">{{ __('course.' . $body) }}</p>
 
             @if ($body === 'privacy_recipients')
@@ -29,5 +29,5 @@
                 <p class="mt-2"><a href="{{ route('course.contact') }}" class="font-medium text-ink underline">{{ __('course.privacy_contact_link') }}</a></p>
             @endif
         @endforeach
-    </article>
+    </x-course.plain-page>
 @endsection

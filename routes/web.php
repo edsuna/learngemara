@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Course\EnrollmentController;
 use App\Http\Controllers\Course\EntryController;
+use App\Http\Controllers\Course\CourseScreensController;
 use App\Http\Controllers\Course\LandingController;
 use App\Http\Controllers\Home;
 use App\Http\Controllers\GemaraCaseController;
@@ -45,6 +46,17 @@ Route::domain(config('course.domain'))->name('course.')->group(function () {
     Route::view('privacy', 'course.privacy')->name('privacy');
     Route::view('contact', 'course.contact')->name('contact');
     Route::view('accessibility', 'course.accessibility')->name('accessibility');
+
+    // The course screens click-through (docs/spec/course-screens.md). Not found
+    // unless the setting course.screens is on; it reads and writes no data.
+    Route::prefix('screens')->name('screens.')->controller(CourseScreensController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('my-course/{state}', 'myCourse')->whereIn('state', ['not-started', 'no-goal', 'in-progress'])->name('my-course');
+        Route::get('lesson/{lesson}', 'lesson')->whereIn('lesson', ['intro', 'sample'])->name('lesson');
+        Route::get('lesson/{lesson}/exercise/{number}', 'exercise')->whereIn('lesson', ['intro', 'sample'])->whereNumber('number')->name('exercise');
+        Route::match(['get', 'post'], 'lesson/{lesson}/feedback', 'feedback')->whereIn('lesson', ['intro', 'sample'])->name('feedback');
+        Route::get('finished', 'finished')->name('finished');
+    });
 });
 
 Route::get('/', Home::class)->name('home');

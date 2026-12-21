@@ -27,4 +27,11 @@ return [
     /* Without an address, the contact page shows no email link. */
     'contact_email' => env('COURSE_CONTACT_EMAIL'),
 
+    /*
+    | The course screens click-through at /screens, filled from sample data for
+    | reviewing the design (docs/spec/course-screens.md). Off unless set, and off
+    | on the live site. Turning it on for the course dev site is Avigail's call.
+    */
+    'screens' => (bool) env('COURSE_SCREENS', false),
+
 ];

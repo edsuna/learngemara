@@ -113,6 +113,63 @@ return [
 
     'my_course_heading' => 'You\'re enrolled.',
     'my_course_body' => 'Your first lesson will open here soon.',
+    'my_course_how' => 'Twenty lessons, about twenty minutes a day. Each one is a short video, the same lesson as text, and a few exercises.',
+    'my_course_goal_label' => 'What you hope to get out of the course',
+    'start_lesson_1' => 'Start lesson 1',
+    'continue_lesson' => 'Continue today\'s lesson',
+    'path_heading' => 'Your course',
+    'unit_done' => 'Done',
+    'unit_current' => 'You are here',
+    'unit_ahead' => 'Ahead',
+    'open_unit' => 'Open',
+    'streak' => ':count day streak',
+
+    // A lesson, its exercises and their feedback
+    'lesson_place' => 'Unit :unit · Lesson :lesson',
+    'lesson_text_heading' => 'Read it as text',
+    'video_empty' => 'The video will appear here.',
+    'start_exercises' => 'Start the exercises',
+    'exercise_step' => ':current of :total',
+    'back' => 'Back',
+    'next' => 'Next',
+    'submit_answers' => 'Submit and see feedback',
+    'answer_right' => 'Right',
+    'answer_wrong' => 'Not quite',
+    'your_answer' => 'Your answer',
+    'model_answer' => 'Model answer',
+    'feedback_heading' => 'Feedback',
+    'lesson_done' => 'Lesson done.',
+    'back_to_course' => 'Back to my course',
+
+    // The first lesson is an introduction (meeting 2026-12-15).
+    'intro_comfort_question' => 'How comfortable do you feel analyzing a case in Gemara?',
+    'intro_comfort_options' => ['Not yet', 'A little', 'Fairly', 'Very'],
+    'intro_sugya_question' => 'Which sugya would you like to work on?',
+
+    // The finished page
+    'finished_heading' => 'Finished.',
+    'finished_line' => 'You have learned to read a case, name its din and act, and find what shapes the ruling.',
+    'finished_closer' => 'Do you feel closer to what you hoped for when you began?',
+    'finished_tool_heading' => 'One more thing: the tool',
+    'open_tool' => 'Open the tool',
+
+    // The course screens click-through (docs/spec/course-screens.md). Shown only
+    // when the setting is on, never on a real page.
+    'sample_mark' => 'Sample: for reviewing the design',
+    'screens_heading' => 'Course screens',
+    'screens_intro' => 'Every course screen, filled with sample content. Nothing you do here is saved.',
+    'screens_real_heading' => 'Pages as they are',
+    'screens_list' => [
+        'not_started' => 'My course, before the first lesson',
+        'no_goal' => 'My course, before the first lesson, no goal written',
+        'in_progress' => 'My course, in progress',
+        'intro' => 'The first lesson',
+        'intro_exercise' => 'The first lesson, exercise :number',
+        'sample' => 'A later lesson',
+        'sample_exercise' => 'A later lesson, exercise :number',
+        'feedback' => 'Feedback',
+        'finished' => 'Finished',
+    ],
 
     // Privacy policy
     'privacy_heading' => 'Privacy Policy',

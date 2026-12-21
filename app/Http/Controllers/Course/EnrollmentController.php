@@ -114,6 +114,16 @@ class EnrollmentController extends Controller
             return redirect()->route('course.enroll');
         }
 
-        return view('course.my-course');
+        // The template the click-through also draws (docs/spec/course-screens.md).
+        // No lesson or unit exists yet, so there is nothing to start and no path:
+        // the page says the first lesson opens here soon (MYCOURSE-01, MYCOURSE-04).
+        return view('course.my-course', [
+            'goal' => $request->user()->enrollment->goal_text,
+            'started' => false,
+            'startUrl' => null,
+            'units' => [],
+            'streak' => null,
+            'sample' => false,
+        ]);
     }
 }

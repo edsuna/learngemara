@@ -7,7 +7,9 @@
     @endphp
 
     <div data-course class="flex min-h-screen flex-col bg-paper font-body text-ink">
-        <nav class="relative">
+        {{-- On a phone the top row has no room for the streak, so the bar grows and the
+             streak sits under it (LESSON-07). --}}
+        <nav @class(['relative', 'pb-12 sm:pb-0' => ! empty($streak)])>
             <div class="mx-auto flex max-w-page items-center justify-between gap-x-6 px-4 py-4 sm:px-6">
                 <a href="{{ route('course.landing') }}">
                     <img src="{{ asset('images/course-logo.png') }}" alt="{{ config('app.name') }}" class="h-16 w-auto sm:h-20">
@@ -31,6 +33,11 @@
                             <span class="inline-flex min-h-11 items-center">{{ auth()->user()->name }}</span>
                         @endauth
                     </div>
+
+                    {{-- The student's streak, on the course screens that have one (LESSON-07). --}}
+                    @if (! empty($streak))
+                        <span data-streak class="absolute bottom-2 start-4 inline-flex min-h-9 items-center whitespace-nowrap rounded-button bg-act px-3 text-sm font-semibold text-ink sm:static sm:order-first sm:min-h-11 sm:px-4">{{ __('course.streak', ['count' => $streak]) }}</span>
+                    @endif
 
                     <div class="order-first sm:order-last">
                         @auth
