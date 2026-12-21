@@ -118,7 +118,8 @@ class CourseSignInTest extends TestCase
             $this->assertStringStartsWith(self::SIGN_IN, $link, "the top bar on $page does not lead to the course sign-in page");
 
             $this->assertCourseSignInPage($this->get($link)->assertOk()->getContent());
-            $this->signIn()->assertRedirect(self::COURSE . $page);
+            // The landing page's address is the course address itself, without a slash.
+            $this->signIn()->assertRedirect(self::COURSE . ($page === '/' ? '' : $page));
 
             $this->post(self::COURSE . '/logout');
         }
@@ -156,7 +157,7 @@ class CourseSignInTest extends TestCase
         $this->person();
 
         $this->get(self::SIGN_IN)->assertOk();
-        $this->signIn()->assertRedirect(self::COURSE . '/');
+        $this->signIn()->assertRedirect(self::COURSE);
         $this->assertAuthenticated();
     }
 
@@ -168,7 +169,7 @@ class CourseSignInTest extends TestCase
         $this->person();
 
         $this->get(self::SIGN_IN . '?from=' . urlencode($from))->assertOk();
-        $this->signIn()->assertRedirect(self::COURSE . '/');
+        $this->signIn()->assertRedirect(self::COURSE);
     }
 
     public static function foreignReturns(): array
@@ -188,7 +189,7 @@ class CourseSignInTest extends TestCase
         $this->actingAs($this->person());
 
         $this->get(self::SIGN_IN . '?from=' . urlencode('/privacy'))->assertRedirect(self::COURSE . '/privacy');
-        $this->get(self::SIGN_IN)->assertRedirect(self::COURSE . '/');
+        $this->get(self::SIGN_IN)->assertRedirect(self::COURSE);
     }
 
     /** SIGNIN-06 - From my course page, someone signed in goes back to it. */
@@ -331,7 +332,7 @@ class CourseSignInTest extends TestCase
             ->set('password', 'a-new-password')
             ->set('passwordConfirmation', 'a-new-password')
             ->call('resetPassword')
-            ->assertRedirect(self::COURSE . '/');
+            ->assertRedirect(self::COURSE);
         URL::forceRootUrl(null);
 
         $this->assertAuthenticatedAs($user);

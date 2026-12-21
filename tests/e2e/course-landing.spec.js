@@ -109,8 +109,9 @@ test.describe('Course landing page (spec)', () => {
 
     test('COURSE-09 and COURSE-12 signing in from the course returns to the course, then signing out', async ({ page }) => {
         await page.goto(COURSE + '/');
-        await page.locator('nav a[href$="/sign-in"]').click();
-        await expect(page).toHaveURL(COURSE + '/login');
+        await page.locator('nav a[href*="/sign-in"]').click();
+        // The course's own sign-in page (docs/spec/course-signin.md).
+        await expect(page).toHaveURL(new RegExp('^' + COURSE + '/sign-in'));
         // Filling before Livewire has hydrated gets the fields wiped.
         await page.waitForLoadState('networkidle');
 
@@ -123,7 +124,7 @@ test.describe('Course landing page (spec)', () => {
 
         await page.locator('nav form[action$="/logout"] button').click();
         await expect(page).toHaveURL(COURSE + '/');
-        await expect(page.locator('nav a[href$="/sign-in"]')).toBeVisible();
+        await expect(page.locator('nav a[href*="/sign-in"]')).toBeVisible();
     });
 
     test('COURSE-11 the slideshow slot is a dark panel, 16 to 9 on a computer', async ({ page }) => {
@@ -273,9 +274,9 @@ test.describe('Course landing page (spec)', () => {
         await page.goto(COURSE + '/');
         await isPill(enrollLink(page));
         await isPill(page.locator('[data-closing] a[href$="/enroll"]'));
-        await isPill(page.locator('nav a[href$="/sign-in"]'));
+        await isPill(page.locator('nav a[href*="/sign-in"]'));
 
-        await page.locator('nav a[href$="/sign-in"]').click();
+        await page.locator('nav a[href*="/sign-in"]').click();
         await page.waitForLoadState('networkidle');
         await page.fill('input[type="email"]', FIXTURE.email);
         await page.fill('input[type="password"]', FIXTURE.password);

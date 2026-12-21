@@ -161,7 +161,7 @@ test.describe('Enrolling on a phone (spec)', () => {
     test('COURSE-15 closed, only Sign in and the menu icon show next to the logo', async ({ page }) => {
         for (const path of ['/', '/privacy']) {
             await page.goto(COURSE + path);
-            await expect(page.locator('nav a[href$="/sign-in"]')).toBeVisible();
+            await expect(page.locator('nav a[href*="/sign-in"]')).toBeVisible();
             await expect(menuButton(page)).toBeVisible();
             await expect(menuButton(page)).toHaveAttribute('aria-expanded', 'false');
             for (const end of menuLinks) {
@@ -234,7 +234,8 @@ test.describe('Top bar on a computer (spec)', () => {
         await page.goto(COURSE + '/');
         await expect(page.locator('nav button[aria-controls="course-menu"]')).toBeHidden();
         for (const end of ['#about-the-method', '/gemara_cases/create', '/sign-in']) {
-            await expect(page.locator(`nav a[href$="${end}"]`)).toBeVisible();
+            // The Sign in link carries the page it is on, so its address only starts with /sign-in.
+            await expect(page.locator(`nav a[href*="${end}"]`)).toBeVisible();
         }
     });
 });
@@ -318,7 +319,7 @@ test.describe('What the accessibility statement claims (spec)', () => {
             'Enroll button': page.locator('main a[href$="/enroll"]').first(),
             'example link': page.locator('main a[href*="/gemara_cases"]').first(),
             'menu tool link': page.locator('nav a[href$="/gemara_cases/create"]'),
-            'Sign in': page.locator('nav a[href$="/sign-in"]'),
+            'Sign in': page.locator('nav a[href*="/sign-in"]'),
             'About the method text': page.locator('#about-the-method p'),
             'first question': page.locator('main summary').first(),
             'first answer': page.locator('main [data-answer]').first(),

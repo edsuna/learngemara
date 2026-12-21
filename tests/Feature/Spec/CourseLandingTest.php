@@ -9,7 +9,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
-use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -239,7 +238,7 @@ class CourseLandingTest extends TestCase
     {
         $this->get(self::COURSE . '/')
             ->assertSee(__('course.sign_in'))
-            ->assertSee('href="' . self::COURSE . '/sign-in"', false)
+            ->assertSee('href="' . self::COURSE . '/sign-in', false)
             ->assertDontSee('action="' . self::COURSE . '/logout"', false);
     }
 
@@ -254,7 +253,7 @@ class CourseLandingTest extends TestCase
             ->assertSee('Course Student')
             ->assertSee(__('course.sign_out'))
             ->assertSee('action="' . self::COURSE . '/logout"', false)
-            ->assertDontSee('href="' . self::COURSE . '/sign-in"', false);
+            ->assertDontSee('href="' . self::COURSE . '/sign-in', false);
     }
 
     /** COURSE-11 - The slot shows what is configured, and keeps the frame's own attributes. */
@@ -291,13 +290,10 @@ class CourseLandingTest extends TestCase
     {
         $user = User::factory()->create(['password' => 'a-good-password']);
 
-        $this->get(self::COURSE . '/sign-in')
-            ->assertRedirect(self::COURSE . '/login');
+        // The course's own sign-in page (docs/spec/course-signin.md).
+        $this->get(self::COURSE . '/sign-in')->assertOk();
 
-        Livewire::test('auth.login')
-            ->set('email', $user->email)
-            ->set('password', 'a-good-password')
-            ->call('authenticate')
+        $this->post(self::COURSE . '/sign-in', ['email' => $user->email, 'password' => 'a-good-password'])
             ->assertRedirect(self::COURSE);
 
         $this->assertAuthenticatedAs($user);
@@ -465,7 +461,7 @@ class CourseLandingTest extends TestCase
 
         $buttons = [
             'Enroll on the landing page' => $this->part('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/enroll"[^>]*>~', $landing, 'Enroll link'),
-            'Sign in' => $this->part('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/sign-in"[^>]*>~', $landing, 'Sign in link'),
+            'Sign in' => $this->part('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/sign-in[^"]*"[^>]*>~', $landing, 'Sign in link'),
             'Sign out' => $this->part('~<form[^>]*/logout"[^>]*>.*?<button[^>]*>~s', $intake, 'Sign out button'),
             'the intake submit' => $this->part('~<main.*<button[^>]*type="submit"[^>]*>~s', $intake, 'intake submit button'),
         ];
