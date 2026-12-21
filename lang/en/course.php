@@ -79,6 +79,19 @@ return [
     'email_label' => 'Email',
     'password_label' => 'Password (at least 8 characters)',
     'password_confirmation_label' => 'Confirm your password',
+
+    // Signing in on the course
+    'signin_heading' => 'Sign in',
+    'signin_welcome' => 'Welcome back. Sign in to continue with the course.',
+    'signin_or_email' => 'Or sign in with your email:',
+    'signin_password_label' => 'Password',
+    'remember_label' => 'Keep me signed in',
+    'forgot_password' => 'Forgot your password?',
+    'no_account' => 'No account yet?',
+    'signin_failed' => 'That email and password do not match an account.',
+    'signin_google_account' => 'This account signs in with Google. Use Continue with Google, or reset your password to set one.',
+    'signin_password_required' => 'Please enter your password.',
+
     'goal_label' => 'In your own words, what do you hope to get out of this course? (optional)',
     'stage_label' => 'Your stage of life (optional)',
     'pledge_label' => 'I will treat the teachers, the other students and the text with kavod. I will keep my questions and comments respectful, and I understand that I may lose access to the course\'s shared spaces if I do not.',

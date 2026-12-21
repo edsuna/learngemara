@@ -39,7 +39,8 @@
                                 <x-course.button type="submit" variant="outline" size="small">{{ __('course.sign_out') }}</x-course.button>
                             </form>
                         @else
-                            <x-course.button :href="route('course.signin')" variant="outline" size="small">{{ __('course.sign_in') }}</x-course.button>
+                            {{-- Carries this page, so signing in returns here (SIGNIN-02). --}}
+                            <x-course.button :href="route('course.signin', ['from' => '/' . ltrim(request()->path(), '/')])" variant="outline" size="small">{{ __('course.sign_in') }}</x-course.button>
                         @endauth
                     </div>
                 </div>

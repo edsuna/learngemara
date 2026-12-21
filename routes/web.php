@@ -29,7 +29,14 @@ Route::domain(config('course.domain'))->name('course.')->group(function () {
     Route::post('enroll', [EnrollmentController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('enroll.store');
-    Route::get('sign-in', [EntryController::class, 'signIn'])->name('signin');
+    // The course's own sign-in page (docs/spec/course-signin.md), limited like the
+    // enroll form. "login" here catches every redirect to the tool's login page that
+    // is made on this address and sends it to the course page.
+    Route::get('sign-in', [EntryController::class, 'create'])->name('signin');
+    Route::post('sign-in', [EntryController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('signin.store');
+    Route::get('login', [EntryController::class, 'fromLogin'])->name('login');
 
     Route::middleware('auth')->group(function () {
         Route::get('my-course', [EnrollmentController::class, 'show'])->name('my');

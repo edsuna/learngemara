@@ -13,7 +13,7 @@
         @if ($guest)
             <p class="mt-4">
                 {{ __('course.have_account') }}
-                <a href="{{ route('login') }}" class="font-semibold underline underline-offset-4">{{ __('course.sign_in_instead') }}</a>
+                <a href="{{ route('course.signin', ['from' => '/enroll']) }}" class="font-semibold underline underline-offset-4">{{ __('course.sign_in_instead') }}</a>
             </p>
 
             {{-- The tool's Google route has no name, so its address is built from the path. --}}
