@@ -37,8 +37,8 @@ class SitePagesTest extends TestCase
             $responses[$path] = $this->get(self::COURSE . $path);
         }
 
-        $responses['/enroll/about-you'] = $this->actingAs(User::factory()->create())
-            ->get(self::COURSE . '/enroll/about-you');
+        $responses['/enroll'] = $this->actingAs(User::factory()->create())
+            ->get(self::COURSE . '/enroll');
 
         $responses['/my-course'] = $this->actingAs(Enrollment::factory()->create()->user)
             ->get(self::COURSE . '/my-course');
@@ -95,6 +95,9 @@ class SitePagesTest extends TestCase
         $this->assertStringContainsString('href="' . self::COURSE . '/contact"', $main);
         $this->assertStringContainsString(e(__('course.privacy_collected')), $main);
         $this->assertStringContainsString(e(__('course.privacy_required')), $main);
+
+        // The enroll page no longer asks anyone's age, so the policy does not list it.
+        $this->assertDoesNotMatchRegularExpression('~\bage\b~i', __('course.privacy_collected') . ' ' . __('course.privacy_required'));
     }
 
     /** PRIVACY-03 - The policy says who receives the data. */
@@ -140,12 +143,26 @@ class SitePagesTest extends TestCase
         $this->assertFooterLinksTo('/privacy', __('course.privacy_link'));
     }
 
-    /** PRIVACY-07 - The intake form carries a notice. */
+    /** PRIVACY-07 - A guest on the enroll page sees the notice for the account and the enrollment. */
     #[Test]
-    public function the_intake_form_carries_a_notice(): void
+    public function the_enroll_page_carries_a_notice_for_a_guest(): void
+    {
+        $html = $this->get(self::COURSE . '/enroll')
+            ->assertOk()
+            ->assertSee(__('course.enroll_notice'))
+            ->assertSee('David Suna')
+            ->getContent();
+
+        preg_match('~<main.*?</main>~s', $html, $main);
+        $this->assertStringContainsString('href="' . self::COURSE . '/privacy"', $main[0]);
+    }
+
+    /** PRIVACY-07 - The enroll page carries a notice. */
+    #[Test]
+    public function the_enroll_page_carries_a_notice(): void
     {
         $html = $this->actingAs(User::factory()->create())
-            ->get(self::COURSE . '/enroll/about-you')
+            ->get(self::COURSE . '/enroll')
             ->assertOk()
             ->assertSee(__('course.intake_notice'))
             ->assertSee('David Suna')
@@ -233,7 +250,7 @@ class SitePagesTest extends TestCase
     #[Test]
     public function the_pages_do_not_exist_on_other_addresses(): void
     {
-        foreach (['/privacy', '/contact', '/accessibility', '/my-course', '/enroll/about-you'] as $path) {
+        foreach (['/privacy', '/contact', '/accessibility', '/my-course', '/enroll'] as $path) {
             $this->get($path)->assertNotFound();
         }
     }

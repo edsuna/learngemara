@@ -331,7 +331,7 @@ class CourseLandingTest extends TestCase
         $pages = [
             '/' => $this->get(self::COURSE . '/'),
             '/privacy' => $this->get(self::COURSE . '/privacy'),
-            '/enroll/about-you' => $this->actingAs(User::factory()->create())->get(self::COURSE . '/enroll/about-you'),
+            '/enroll' => $this->actingAs(User::factory()->create())->get(self::COURSE . '/enroll'),
             '/my-course' => $this->actingAs(Enrollment::factory()->create()->user)->get(self::COURSE . '/my-course'),
         ];
 
@@ -461,7 +461,7 @@ class CourseLandingTest extends TestCase
     public function every_button_is_drawn_by_the_shared_button(): void
     {
         $landing = $this->landing();
-        $intake = $this->actingAs(User::factory()->create())->get(self::COURSE . '/enroll/about-you')->assertOk()->getContent();
+        $intake = $this->actingAs(User::factory()->create())->get(self::COURSE . '/enroll')->assertOk()->getContent();
 
         $buttons = [
             'Enroll on the landing page' => $this->part('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/enroll"[^>]*>~', $landing, 'Enroll link'),
@@ -492,9 +492,12 @@ class CourseLandingTest extends TestCase
             'faq_heading', 'faq', 'closing', 'closing_mark', 'footer_name',
             'sign_in', 'sign_out', 'contact', 'about_method_link', 'meta_description',
             'go_to_my_course', 'privacy_link', 'accessibility_link',
-            'intake_heading', 'goal_label', 'age_label', 'stage_label', 'pledge_label', 'intake_submit',
+            'enroll_heading', 'enroll_welcome', 'goal_label', 'stage_label', 'pledge_label', 'intake_submit',
+            'name_label', 'email_label', 'password_label', 'password_confirmation_label',
+            'google_button', 'have_account', 'sign_in_instead', 'enroll_notice',
             'intake_notice', 'register_notice', 'notice_link',
-            'menu_label', 'goal_too_long', 'pledge_required', 'age_invalid', 'under_13',
+            'menu_label', 'goal_too_long', 'pledge_required', 'stage_too_long',
+            'name_required', 'email_invalid', 'email_taken', 'password_too_short', 'passwords_differ',
             'my_course_heading', 'my_course_body',
             'privacy_heading', 'privacy_effective', 'privacy_who', 'privacy_collected', 'privacy_required',
             'privacy_recipients', 'privacy_not_sold', 'privacy_tracking', 'privacy_rights', 'privacy_minors',

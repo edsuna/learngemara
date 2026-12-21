@@ -8,10 +8,10 @@ import { FIXTURE } from './support/helpers.js';
  * real journey, what a person can reach, and layout. Accounts registered here use
  * the e2e-enroll- address prefix, which `e2e:fixtures clean` removes. The fixture
  * user is never enrolled, so other tests can rely on that. Google is not used:
- * it can only be proven on the live course address.
+ * it can only be proven on the course address with the real Google.
  */
 const COURSE = 'http://course.localhost:8000';
-const INTAKE = COURSE + '/enroll/about-you';
+const ENROLL = COURSE + '/enroll';
 const MY_COURSE = COURSE + '/my-course';
 
 async function signInAsFixture(page) {
@@ -23,26 +23,23 @@ async function signInAsFixture(page) {
     await expect(page).toHaveURL(COURSE + '/');
 }
 
-async function registerThroughEnroll(page) {
+/** From the landing page's Enroll button, fill in the one enroll page as a stranger. */
+async function fillEnrollAsGuest(page) {
     await page.goto(COURSE + '/');
     await page.locator('main a[href$="/enroll"]').first().click();
-    await expect(page).toHaveURL(COURSE + '/register');
-    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(ENROLL);
 
-    await page.fill('#name', 'E2E Enrolling Student');
-    await page.fill('#email', `e2e-enroll-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`);
-    await page.fill('#password', 'e2e-enroll-password');
-    await page.fill('#password_confirmation', 'e2e-enroll-password');
-    await page.locator('button[type="submit"]').first().click();
+    await page.fill('input[name="name"]', 'E2E Enrolling Student');
+    await page.fill('input[name="email"]', `e2e-enroll-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`);
+    await page.fill('input[name="password"]', 'e2e-enroll-password');
+    await page.fill('input[name="password_confirmation"]', 'e2e-enroll-password');
+    await page.locator('textarea[name="goal"]').fill('To read a sugya with confidence');
+    await page.locator('input[name="pledge"]').check();
 }
 
 test.describe('Enrolling (spec)', () => {
-    test('ENROLL-01 ENROLL-03 ENROLL-12 COURSE-13 the whole journey from Enroll to my course', async ({ page }) => {
-        await registerThroughEnroll(page);
-        await expect(page).toHaveURL(INTAKE);
-
-        await page.locator('textarea[name="goal"]').fill('To read a sugya with confidence');
-        await page.locator('input[name="pledge"]').check();
+    test('ENROLL-01 ENROLL-03 ENROLL-12 COURSE-13 one page from Enroll to my course', async ({ page }) => {
+        await fillEnrollAsGuest(page);
         await page.locator('main button[type="submit"]').click();
         await expect(page).toHaveURL(MY_COURSE);
         await expect(page.locator('h1')).toBeVisible();
@@ -51,37 +48,42 @@ test.describe('Enrolling (spec)', () => {
         await expect(page.locator('main a[href$="/enroll"]')).toHaveCount(0);
         await expect(page.locator('main a[href$="/my-course"]').first()).toBeVisible();
 
-        await page.goto(COURSE + '/enroll');
+        await page.goto(ENROLL);
         await expect(page).toHaveURL(MY_COURSE);
     });
 
-    test('ENROLL-02 signed in and not enrolled goes straight to the intake', async ({ page }) => {
+    test('ENROLL-02 signed in and not enrolled sees only the questions', async ({ page }) => {
         await signInAsFixture(page);
         await page.locator('main a[href$="/enroll"]').first().click();
-        await expect(page).toHaveURL(INTAKE);
+        await expect(page).toHaveURL(ENROLL);
+        await expect(page.locator('textarea[name="goal"]')).toBeVisible();
+        await expect(page.locator('input[name="email"]')).toHaveCount(0);
+        await expect(page.locator('input[name="password"]')).toHaveCount(0);
     });
 
-    test('ENROLL-06 a refused form keeps my answers and shows why', async ({ page }) => {
-        await signInAsFixture(page);
-        await page.goto(INTAKE);
+    test('ENROLL-06 ENROLL-20 a refused form keeps my answers and shows why', async ({ page }) => {
+        await fillEnrollAsGuest(page);
         await page.locator('input[name="life_stage"]').fill('Gap year');
+        await page.locator('input[name="pledge"]').uncheck();
         // The browser's own required check would stop this before the server sees it.
         await page.locator('main form').evaluate((form) => { form.noValidate = true; });
         await page.locator('main button[type="submit"]').click();
 
-        await expect(page).toHaveURL(INTAKE);
+        await expect(page).toHaveURL(ENROLL);
         await expect(page.locator('[role="alert"]').first()).toBeVisible();
         await expect(page.locator('input[name="life_stage"]')).toHaveValue('Gap year');
+        await expect(page.locator('input[name="name"]')).toHaveValue('E2E Enrolling Student');
+        await expect(page.locator('input[name="password"]')).toHaveValue('');
     });
 
-    test('ENROLL-16 the register page shows a usable Google choice', async ({ page }) => {
-        await page.goto(COURSE + '/register');
-        await expect(page.locator('a[href$="/auth/google"]')).toBeVisible();
+    test('ENROLL-16 the enroll page shows a usable Google choice to a guest', async ({ page }) => {
+        await page.goto(ENROLL);
+        await expect(page.locator('main a[href$="/auth/google"]')).toBeVisible();
     });
 
     test('PRIVACY-07 the notice is visible beside the form', async ({ page }) => {
         await signInAsFixture(page);
-        await page.goto(INTAKE);
+        await page.goto(ENROLL);
         const link = page.locator('main a[href$="/privacy"]');
         await expect(link).toBeVisible();
         await link.click();
@@ -112,13 +114,10 @@ test.describe('Enrolling on a phone (spec)', () => {
         expect(overflow).toBeLessThanOrEqual(0);
     };
 
-    test('ENROLL-18 the intake and my course page fit a phone', async ({ page }) => {
-        await registerThroughEnroll(page);
-        await expect(page).toHaveURL(INTAKE);
+    test('ENROLL-18 the enroll page and my course page fit a phone', async ({ page }) => {
+        await fillEnrollAsGuest(page);
         await expectNoSidewaysScroll(page);
 
-        await page.locator('textarea[name="goal"]').fill('A goal');
-        await page.locator('input[name="pledge"]').check();
         const submit = page.locator('main button[type="submit"]');
         await submit.scrollIntoViewIfNeeded();
         await expect(submit).toBeInViewport();

@@ -220,7 +220,7 @@ test.describe('Course landing page (spec)', () => {
         await page.locator('button[type="submit"]').first().click();
         await expect(page).toHaveURL(COURSE + '/');
 
-        await page.goto(COURSE + '/enroll/about-you');
+        await page.goto(COURSE + '/enroll');
         await repaint();
         expect(await styleOf(page.locator('[data-course]'), 'backgroundColor')).toBe('rgb(1, 2, 3)');
     });
@@ -283,7 +283,7 @@ test.describe('Course landing page (spec)', () => {
         await expect(page).toHaveURL(COURSE + '/');
 
         await isPill(page.locator('nav form[action$="/logout"] button'));
-        await page.goto(COURSE + '/enroll/about-you');
+        await page.goto(COURSE + '/enroll');
         await isPill(page.locator('main button[type="submit"]'));
     });
 });
