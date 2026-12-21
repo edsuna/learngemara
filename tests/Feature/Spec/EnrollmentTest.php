@@ -375,7 +375,7 @@ class EnrollmentTest extends TestCase
     public static function refusedGuestForms(): array
     {
         return [
-            'short password' => [['password' => 'short', 'password_confirmation' => 'short'], 'course.password_too_short'],
+            'short password' => [['password' => 'Qz7kWp', 'password_confirmation' => 'Qz7kWp'], 'course.password_too_short'],
             'passwords differ' => [['password_confirmation' => 'another-password'], 'course.passwords_differ'],
             'no pledge' => [['pledge' => null], 'course.pledge_required'],
             'no name' => [['name' => ''], 'course.name_required'],
