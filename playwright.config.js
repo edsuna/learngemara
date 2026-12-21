@@ -20,7 +20,11 @@ export default defineConfig({
         },
     ],
     webServer: {
-        command: 'php artisan serve',
+        // The course screens click-through answers only with its setting on
+        // (docs/spec/course-screens.md). --no-reload lets the setting through:
+        // without it, serve hands the server only the variables on its own list.
+        command: 'php artisan serve --no-reload',
+        env: { COURSE_SCREENS: 'true' },
         url: 'http://127.0.0.1:8000',
         reuseExistingServer: true,
         timeout: 10000,
