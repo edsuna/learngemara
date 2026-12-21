@@ -37,7 +37,9 @@ lesson for David's.
 
 The click-through and the real pages use the same templates. Each template takes one fixed set of
 data. A real page fills it from the database, the click-through from the sample data. Neither the
-click-through nor its forms read or write the database.
+click-through nor its forms read or write the database: the click-through stores nothing of its
+own. A visitor's session is the one exception, as on every page: where sessions are kept in the
+database, opening any page writes the visitor's session row.
 
 The click-through is not one of the pages the accessibility statement promises, but its templates
 are the real pages' templates, so the statement's checks are run on it. A fault found there is a
@@ -113,7 +115,7 @@ Feature: Course screens
   Scenario: SCREENS-03 - The click-through stores nothing                     (specified)
     Given the screens setting is on
     When I go through every screen and submit every form in the click-through
-    Then nothing in the database has changed
+    Then the click-through stores nothing of its own: it runs no database query
 
   Scenario: SCREENS-04 - The click-through and the real page share a template (specified)
     Given I am enrolled and have not started
