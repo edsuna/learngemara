@@ -76,6 +76,7 @@ Scenarios are marked with how they were established:
 | [`auth.md`](auth.md) | Login, register, logout, verification, reset, OAuth | AUTH |
 | [`course-landing.md`](course-landing.md) | Course address, landing page | COURSE |
 | [`enrollment.md`](enrollment.md) | Enrolling, intake form, my course page | ENROLL |
+| [`course-screens.md`](course-screens.md) | Click-through, course page, lesson, finished page, plain-page look | SCREENS, MYCOURSE, LESSON, FINISHED, PLAIN |
 | [`site-pages.md`](site-pages.md) | Privacy, contact and accessibility pages | PRIVACY, CONTACT, ACCESS |
 
 The eleven baseline domains are written. New domains are added as the work is specified.
