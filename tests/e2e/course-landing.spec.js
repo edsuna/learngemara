@@ -282,6 +282,8 @@ test.describe('Course landing page (spec)', () => {
         await page.fill('input[type="password"]', FIXTURE.password);
         await page.locator('button[type="submit"]').first().click();
         await expect(page).toHaveURL(COURSE + '/');
+        // The address changes before the stylesheet loads; measure the page as it is shown.
+        await page.waitForLoadState('load');
 
         await isPill(page.locator('nav form[action$="/logout"] button'));
         await page.goto(COURSE + '/enroll');
