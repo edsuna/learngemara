@@ -33,7 +33,9 @@ const SCREENS = [
 
 async function open(page, path) {
     const response = await page.goto(COURSE + path);
-    expect(response.status(), `${path} did not open`).toBe(200);
+    expect(response.status(), response.status() === 404
+        ? `${path} was not found. Is a server already running on port 8000 without COURSE_SCREENS=true? Stop it and run again, so Playwright starts its own with the click-through on.`
+        : `${path} did not open`).toBe(200);
     // Styles are measured, so wait for the page to finish loading.
     await page.waitForLoadState('load');
 }

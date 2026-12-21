@@ -5,7 +5,6 @@ namespace Tests\Feature\Spec;
 use App\Models\Enrollment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -295,7 +294,22 @@ class CourseScreensTest extends TestCase
         $this->assertStringNotContainsString('data-path', $html);
         $this->assertStringNotContainsString('data-sample', $html);
 
-        $sample = Arr::flatten(Lang::get('course_sample'));
+        // Everything a person reads in the sample. The exercise type codes are
+        // structure, not wording: "short" would match any real page using the word.
+        $sample = [];
+        $collect = function ($value, $key = null) use (&$collect, &$sample): void {
+            if ($key === 'type') {
+                return;
+            }
+            if (is_array($value)) {
+                foreach ($value as $k => $v) {
+                    $collect($v, $k);
+                }
+            } elseif (is_string($value)) {
+                $sample[] = $value;
+            }
+        };
+        $collect(Lang::get('course_sample'));
         $this->assertNotEmpty($sample, 'the sample wording file is missing');
         foreach ($sample as $text) {
             if (is_string($text) && mb_strlen($text) > 3) {
@@ -520,7 +534,7 @@ class CourseScreensTest extends TestCase
             // What is left once Blade, tags and attributes are gone is typed wording.
             $text = preg_replace([
                 '~\{\{--.*?--\}\}~s', '~@php.*?@endphp~s', '~\{\{.*?\}\}~s', '~\{!!.*?!!\}~s',
-                '~@[a-zA-Z]+(\((?:[^()]|(?1))*\))?~', '~<[^>]*>~s', '~&[a-z]+;~',
+                '~@[a-zA-Z]+(\s*(\((?:[^()]|(?2))*\)))?~', '~<[^>]*>~s', '~&[a-z]+;~',
             ], ' ', $source);
             $this->assertDoesNotMatchRegularExpression('~\p{L}{2,}~u', $text, "$name types words: " . trim($text));
 
