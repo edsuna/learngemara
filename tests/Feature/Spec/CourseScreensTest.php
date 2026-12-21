@@ -44,6 +44,7 @@ class CourseScreensTest extends TestCase
         '/screens/lesson/intro',
         '/screens/lesson/intro/exercise/1',
         '/screens/lesson/intro/exercise/2',
+        '/screens/lesson/intro/feedback',
         '/screens/lesson/sample',
         '/screens/lesson/sample/exercise/1',
         '/screens/lesson/sample/exercise/2',
@@ -70,6 +71,7 @@ class CourseScreensTest extends TestCase
         'views/components/course/compare.blade.php',
         'views/components/course/path.blade.php',
         'views/components/course/plain-page.blade.php',
+        'views/components/course/sample.blade.php',
     ];
 
     protected function setUp(): void

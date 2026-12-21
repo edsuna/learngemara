@@ -23,6 +23,7 @@ const SCREENS = [
     '/screens/lesson/intro',
     '/screens/lesson/intro/exercise/1',
     '/screens/lesson/intro/exercise/2',
+    '/screens/lesson/intro/feedback',
     '/screens/lesson/sample',
     '/screens/lesson/sample/exercise/1',
     '/screens/lesson/sample/exercise/2',
