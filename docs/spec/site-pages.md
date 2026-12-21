@@ -13,7 +13,8 @@ privacy law, including its removal right for people under 18, and the children's
 anyone under 13.
 
 Israeli law requires a notice beside each place data is collected, not only a link in a corner. So
-the enroll page and the register page each carry a short notice as well as a link to the full policy.
+the enroll page, the course sign-in page and the register page each carry a short notice as well as a
+link to the full policy.
 The tool shares the register page, so the tool gets the notice too. Its link always leads to the
 privacy page on the course address, which also covers the tool's data.
 
@@ -76,6 +77,11 @@ Feature: Privacy
   Scenario: PRIVACY-08 - The register page carries a notice                   (specified)
     When I open the register page, from the course or from the tool
     Then I see a short notice with the same points
+    And its link leads to the privacy policy on the course address
+
+  Scenario: PRIVACY-09 - The course sign-in page carries a notice            (specified)
+    When I open the course sign-in page
+    Then I see the same short notice as on the register page
     And its link leads to the privacy policy on the course address
 
 Feature: Contact
