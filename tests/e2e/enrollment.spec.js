@@ -263,7 +263,7 @@ test.describe('What the accessibility statement claims (spec)', () => {
     });
 
     // The statement speaks for the course pages, so check every one a guest can open.
-    const PAGES = ['/', '/enroll', '/privacy', '/contact', '/accessibility'];
+    const PAGES = ['/', '/enroll', '/sign-in', '/privacy', '/contact', '/accessibility'];
 
     test('ACCESS-03 one main heading, headings in order, images described', async ({ page }) => {
         for (const path of PAGES) {

@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
-use Livewire\Livewire;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -265,10 +264,8 @@ class EnrollmentTest extends TestCase
 
         $this->get(self::MY_COURSE)->assertRedirect(self::COURSE . '/login');
 
-        Livewire::test('auth.login')
-            ->set('email', $user->email)
-            ->set('password', 'a-good-password')
-            ->call('authenticate')
+        // The course sign-in page (docs/spec/course-signin.md).
+        $this->post(self::COURSE . '/sign-in', ['email' => $user->email, 'password' => 'a-good-password'])
             ->assertRedirect(self::MY_COURSE);
     }
 
@@ -407,12 +404,10 @@ class EnrollmentTest extends TestCase
 
         $html = $this->get(self::ENROLL)->assertOk()->getContent();
         $this->assertStringContainsString(e(__('course.have_account')), $html);
-        $this->assertMatchesRegularExpression('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/login"~', $html);
+        $this->assertMatchesRegularExpression('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/sign-in[^"]*"~', $html);
 
-        Livewire::test('auth.login')
-            ->set('email', $user->email)
-            ->set('password', 'a-good-password')
-            ->call('authenticate')
+        // The course sign-in page (docs/spec/course-signin.md).
+        $this->post(self::COURSE . '/sign-in', ['email' => $user->email, 'password' => 'a-good-password'])
             ->assertRedirect(self::ENROLL);
 
         $this->assertQuestionsOnly($this->actingAs($user)->get(self::ENROLL)->assertOk()->getContent());
@@ -494,10 +489,8 @@ class EnrollmentTest extends TestCase
             ->assertSee(__('auth.google_email_taken'));
         $this->assertGuest();
 
-        Livewire::test('auth.login')
-            ->set('email', $user->email)
-            ->set('password', 'a-good-password')
-            ->call('authenticate')
+        // The course sign-in page (docs/spec/course-signin.md).
+        $this->post(self::COURSE . '/sign-in', ['email' => $user->email, 'password' => 'a-good-password'])
             ->assertRedirect(self::ENROLL);
 
         $this->assertQuestionsOnly($this->actingAs($user)->get(self::ENROLL)->assertOk()->getContent());
