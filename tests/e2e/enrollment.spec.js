@@ -263,7 +263,7 @@ test.describe('What the accessibility statement claims (spec)', () => {
     });
 
     // The statement speaks for the course pages, so check every one a guest can open.
-    const PAGES = ['/', '/privacy', '/contact', '/accessibility'];
+    const PAGES = ['/', '/enroll', '/privacy', '/contact', '/accessibility'];
 
     test('ACCESS-03 one main heading, headings in order, images described', async ({ page }) => {
         for (const path of PAGES) {
@@ -281,12 +281,13 @@ test.describe('What the accessibility statement claims (spec)', () => {
         }
     });
 
-    test('ACCESS-03 every link, button and question can be reached with the keyboard', async ({ page }) => {
+    test('ACCESS-03 every link, button, question and form box can be reached with the keyboard', async ({ page }) => {
         for (const path of PAGES) {
             await page.goto(COURSE + path);
             // The menu icon is hidden at this width, so it is not expected to take focus.
             // The slideshow is another document: what is inside it is not this page's claim.
-            const controls = page.locator('a[href]:visible, button:visible, summary:visible');
+            // Form boxes count too: they take a Tab stop, and the statement promises them as well.
+            const controls = page.locator('a[href]:visible, button:visible, summary:visible, input:visible, textarea:visible, select:visible');
             const total = await controls.count();
             expect(total).toBeGreaterThan(0);
 
@@ -296,7 +297,7 @@ test.describe('What the accessibility statement claims (spec)', () => {
             await page.evaluate(() => {
                 window.__reached = new Set();
                 document.addEventListener('focusin', (event) => {
-                    if (event.target.matches('a[href], button, summary')) window.__reached.add(event.target);
+                    if (event.target.matches('a[href], button, summary, input, textarea, select')) window.__reached.add(event.target);
                 });
                 // Tabbing into the slideshow would leave this document and never come back.
                 document.querySelectorAll('iframe').forEach((frame) => frame.setAttribute('tabindex', '-1'));
