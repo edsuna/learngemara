@@ -165,6 +165,7 @@ return [
         'in_progress' => 'My course, in progress',
         'intro' => 'The first lesson',
         'intro_exercise' => 'The first lesson, exercise :number',
+        'intro_feedback' => 'The first lesson, feedback',
         'sample' => 'A later lesson',
         'sample_exercise' => 'A later lesson, exercise :number',
         'feedback' => 'Feedback',

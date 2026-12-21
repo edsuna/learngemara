@@ -12,6 +12,7 @@
             [$list['intro'], route('course.screens.lesson', 'intro')],
             [__('course.screens_list.intro_exercise', ['number' => 1]), route('course.screens.exercise', ['intro', 1])],
             [__('course.screens_list.intro_exercise', ['number' => 2]), route('course.screens.exercise', ['intro', 2])],
+            [$list['intro_feedback'], route('course.screens.feedback', 'intro')],
             [$list['sample'], route('course.screens.lesson', 'sample')],
             [__('course.screens_list.sample_exercise', ['number' => 1]), route('course.screens.exercise', ['sample', 1])],
             [__('course.screens_list.sample_exercise', ['number' => 2]), route('course.screens.exercise', ['sample', 2])],
