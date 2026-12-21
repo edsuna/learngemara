@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'goal_text', 'age', 'life_stage', 'pledge_at'])]
+#[Fillable(['user_id', 'goal_text', 'life_stage', 'pledge_at'])]
 class Enrollment extends Model
 {
     /** @use HasFactory<EnrollmentFactory> */

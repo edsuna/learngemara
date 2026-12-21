@@ -23,13 +23,15 @@ use Laravel\Socialite\Facades\Socialite;
 // domain, so they match on every host, including this one.
 Route::domain(config('course.domain'))->name('course.')->group(function () {
     Route::get('/', LandingController::class)->name('landing');
-    Route::get('enroll', [EntryController::class, 'enroll'])->name('enroll');
+    // One page for a person signed in or not (ENROLL-01, ENROLL-02). Open to guests, so
+    // the form is limited against bots (ENROLL-24).
+    Route::get('enroll', [EnrollmentController::class, 'create'])->name('enroll');
+    Route::post('enroll', [EnrollmentController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('enroll.store');
     Route::get('sign-in', [EntryController::class, 'signIn'])->name('signin');
 
     Route::middleware('auth')->group(function () {
-        Route::get('enroll/about-you', [EnrollmentController::class, 'create'])->name('enroll.about');
-        Route::post('enroll/about-you', [EnrollmentController::class, 'store'])
-            ->name('enroll.store');
         Route::get('my-course', [EnrollmentController::class, 'show'])->name('my');
     });
 
