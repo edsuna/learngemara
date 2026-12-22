@@ -8,15 +8,17 @@ The tool's own login page stays as it is for tool users. Only the course address
 
 ## The page
 
-The page is titled "Sign in" and has:
+The page is for people coming back. It is titled "Sign in", with "Welcome back. Sign in to your
+account." under it, and has:
 
 - email and password boxes, and "Keep me signed in";
 - a Sign in button;
 - a "Continue with Google" button;
 - a "Forgot your password?" link;
-- for someone with no account, a link to Enroll;
-- a short privacy notice with a link to the policy. "Continue with Google" can create an account
-  for someone who has none, so this is a place where data is collected (`site-pages.md`).
+- for someone with no account, "Enroll for free".
+
+It carries no data paragraph (Avigail, 2026-12-22; see `site-pages.md`). The top bar shows no "Sign
+in" button while on this page.
 
 Every word comes from `lang/en/course.php`, it is built from the shared course parts, and it follows
 the same rules as the enroll page so a Hebrew version can come later (see `enrollment.md`).
@@ -28,7 +30,6 @@ After signing in, a person is back on the page they were heading for:
 | Came from | Returns to |
 |---|---|
 | "Sign in" in the top bar of a course page | That page |
-| "Sign in to enroll" on the enroll page | The enroll page |
 | My course, opened while signed out | My course |
 | Nothing saved | The course landing page |
 
@@ -45,17 +46,20 @@ page.
 On the course address, every way to sign in leads to this page, not to the tool's login page:
 
 - the top bar's "Sign in";
-- the enroll page's "Sign in to enroll";
 - My course, opened while signed out;
 - Google refusing an email that already has a password account (AUTH-38), and a Google sign-in
-  that fails (AUTH-36). Their message shows on this page.
+  that fails (AUTH-36), when the person started from this page. Their message shows here. Started
+  from the enroll page, they stay on the enroll page (`enrollment.md`).
+
+The enroll page has its own "I have an account" mode, so it no longer sends anyone here.
 
 The tool's login page on the tool's own address is unchanged.
 
 ## When signing in fails
 
 - A wrong password and an unknown email give the same message, so the page does not tell a stranger
-  which emails have accounts. This matches the tool's login today.
+  which emails have accounts: "We couldn't sign you in. Please check your email and password and try
+  again." It shows above the email and password boxes, because it is about the pair.
 - An account made through Google has no password that works. Its owner is told to continue with
   Google, or to reset the password to set one. This matches the tool's login today (AUTH-37).
 - An empty or malformed email, or an empty password, is named.
@@ -89,10 +93,12 @@ Feature: Signing in on the course
     Given I am not signed in
     When I open "/sign-in" on the course address
     Then its heading is "Sign in"
+    And under it "Welcome back. Sign in to your account."
     And I see boxes for my email and password, and a way to stay signed in
     And I can continue with Google
-    And I see a link to Enroll for people with no account
+    And I see "Enroll for free" for people with no account
     And I see a link for a forgotten password
+    And there is no data paragraph
     And it has the course header and footer, and the shared course button
 
   # US-W5
@@ -107,8 +113,7 @@ Feature: Signing in on the course
   # US-W5
   Scenario: SIGNIN-03 - Every course door leads to the course sign-in page    (specified)
     Given I am not signed in
-    When I choose "Sign in to enroll" on the enroll page
-    Or I open my course page
+    When I open my course page
     Then I am on the course sign-in page, not the tool's login page
 
   # US-W5
@@ -134,7 +139,8 @@ Feature: Signing in on the course
   Scenario: SIGNIN-07 - A wrong password and an unknown email look the same   (specified)
     Given I am on the course sign-in page
     When I sign in with a wrong password
-    Then I am told the email and password do not match
+    Then I see "We couldn't sign you in. Please check your email and password and try again."
+    And it stands above the email and password boxes
     And I am not signed in
     And the email I typed is still there and the password box is empty
     When I sign in with an email that has no account
@@ -197,6 +203,12 @@ Feature: Signing in on the course
     And I am signed in
     And I am on the page I was heading for
     And I am not enrolled
+
+  Scenario: SIGNIN-17 - No Sign in button on the sign-in page                (specified)
+    When I open the course sign-in page
+    Then the top bar shows no "Sign in" button
+    When I open any other course page not signed in
+    Then the top bar shows "Sign in"
 
   # US-W1
   Scenario: SIGNIN-15 - The sign-in page fits a phone                         (specified)

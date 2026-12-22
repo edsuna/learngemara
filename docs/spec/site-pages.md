@@ -13,8 +13,13 @@ privacy law, including its removal right for people under 18, and the children's
 anyone under 13.
 
 Israeli law requires a notice beside each place data is collected, not only a link in a corner. So
-the enroll page, the course sign-in page and the register page each carry a short notice as well as a
-link to the full policy.
+the register page carries a short notice as well as a link to the full policy.
+
+On 2026-12-22 Avigail shortened the course pages: the enroll page carries one line, "We do not sell
+your data or share it for advertising. Read our Privacy Policy.", and the course sign-in page carries
+none (PRIVACY-09 is retired). The enroll page still marks which answers are required and which are
+optional, beside each one. Whether one line meets the notice the law asks for is a question for David
+and the lawyer, recorded in the pull request.
 The tool shares the register page, so the tool gets the notice too. Its link always leads to the
 privacy page on the course address, which also covers the tool's data.
 
@@ -54,6 +59,7 @@ Feature: Privacy
     When I open the privacy policy
     Then it explains how to see my data, and how to ask to correct or delete it
     And it explains that people under 18 can ask to remove what they posted, and that removal may be incomplete
+    And it says nothing about parent approval, since no age is asked
     And it does not promise rights the site cannot deliver
 
   Scenario: PRIVACY-05 - The policy addresses age, retention and changes      (specified)
@@ -66,22 +72,15 @@ Feature: Privacy
     When I open any course page
     Then the footer has a link with the word "Privacy" that leads to the policy
 
-  Scenario: PRIVACY-07 - The enroll page carries a notice                     (specified)
+  Scenario: PRIVACY-07 - The enroll page carries one line about data         (specified)
     When I open the enroll page, signed in or not
-    Then beside the form I see why the data is requested
-    And which answers are required and which are optional
-    And who runs the site and who receives the data
-    And that I can see and correct my data
-    And a link to the privacy policy
+    Then under the form one line says we do not sell my data or share it for advertising
+    And it links to the privacy policy
+    And each answer is marked required or optional beside it
 
   Scenario: PRIVACY-08 - The register page carries a notice                   (specified)
     When I open the register page, from the course or from the tool
     Then I see a short notice with the same points
-    And its link leads to the privacy policy on the course address
-
-  Scenario: PRIVACY-09 - The course sign-in page carries a notice            (specified)
-    When I open the course sign-in page
-    Then I see the same short notice as on the register page
     And its link leads to the privacy policy on the course address
 
 Feature: Contact
