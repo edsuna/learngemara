@@ -30,6 +30,10 @@ Route::domain(config('course.domain'))->name('course.')->group(function () {
     Route::post('enroll', [EnrollmentController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('enroll.store');
+    // Google from the enroll page carries the answers along (ENROLL-17).
+    Route::post('enroll/google', [EnrollmentController::class, 'google'])
+        ->middleware('throttle:10,1')
+        ->name('enroll.google');
     // The course's own sign-in page (docs/spec/course-signin.md), limited like the
     // enroll form. "login" here catches every redirect to the tool's login page that
     // is made on this address and sends it to the course page.

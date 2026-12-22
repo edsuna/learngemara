@@ -45,8 +45,9 @@
                                 @csrf
                                 <x-course.button type="submit" variant="outline" size="small">{{ __('course.sign_out') }}</x-course.button>
                             </form>
-                        @else
-                            {{-- Carries this page, so signing in returns here (SIGNIN-02). --}}
+                        @elseif (! request()->routeIs('course.signin'))
+                            {{-- Carries this page, so signing in returns here (SIGNIN-02). Not shown on the
+                                 sign-in page itself (SIGNIN-17). --}}
                             <x-course.button :href="route('course.signin', ['from' => '/' . ltrim(request()->path(), '/')])" variant="outline" size="small">{{ __('course.sign_in') }}</x-course.button>
                         @endauth
                     </div>

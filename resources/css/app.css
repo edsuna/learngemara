@@ -164,3 +164,12 @@ input:invalid, textarea:invalid, select:invalid {
     background-color: white;
     border-color: white;
 }
+
+/* The enroll page's two account modes and the box for Other, switched by the radio
+   buttons alone, with no script (docs/spec/enrollment.md, ENROLL-27). Hidden boxes are
+   out of the keyboard order too. */
+[data-account]:has([data-mode-existing]:checked) [data-when-new],
+[data-account]:not(:has([data-mode-existing]:checked)) [data-when-existing],
+[data-stage]:not(:has(input[name="life_stage"][value="other"]:checked)) [data-when-other] {
+    display: none;
+}

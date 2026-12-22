@@ -12,12 +12,12 @@
 
         {{-- Google's refusal or failure, sent here from the tool's sign-in route (SIGNIN-10). --}}
         @if (session('error'))
-            <p role="alert" class="mt-6 border-s-4 border-ruling ps-3 font-semibold text-ink">{{ session('error') }}</p>
+            <p role="alert" class="mt-6 rounded-field border-s-4 border-ruling bg-wash px-3 py-2 font-semibold text-ink">{{ session('error') }}</p>
         @endif
 
         <p class="mt-4">
             {{ __('course.no_account') }}
-            <a href="{{ route('course.enroll') }}" class="font-semibold underline underline-offset-4">{{ __('course.enroll') }}</a>
+            <a href="{{ route('course.enroll') }}" class="font-semibold underline underline-offset-4">{{ __('course.enroll_for_free') }}</a>
         </p>
 
         {{-- The tool's Google route has no name, so its address is built from the path. --}}
@@ -28,6 +28,9 @@
 
         <form method="POST" action="{{ route('course.signin.store') }}" class="mt-6 space-y-6">
             @csrf
+
+            {{-- About the pair, so it stands above both boxes (SIGNIN-07). --}}
+            <x-course.field-error name="signin" />
 
             <div>
                 <label for="email" class="block font-medium">{{ __('course.email_label') }}</label>
@@ -48,11 +51,6 @@
                 </label>
                 <a href="{{ route('password.request') }}" class="font-medium underline underline-offset-4">{{ __('course.forgot_password') }}</a>
             </div>
-
-            <p class="rounded-field bg-wash p-4 text-sm">
-                {{ __('course.register_notice') }}
-                <a href="{{ route('course.privacy') }}" class="font-medium text-ink underline">{{ __('course.notice_link') }}</a>
-            </p>
 
             <x-course.button type="submit" class="w-full sm:w-auto">{{ __('course.sign_in') }}</x-course.button>
         </form>
