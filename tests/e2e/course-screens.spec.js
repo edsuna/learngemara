@@ -18,19 +18,34 @@ const COMPUTER = { width: 1280, height: 900 };
 const SCREENS = [
     '/screens',
     '/screens/my-course/not-started',
-    '/screens/my-course/no-goal',
     '/screens/my-course/in-progress',
     '/screens/lesson/intro',
     '/screens/lesson/intro/exercise/1',
     '/screens/lesson/intro/exercise/2',
+    '/screens/lesson/intro/exercise/3',
     '/screens/lesson/intro/feedback',
     '/screens/lesson/sample',
     '/screens/lesson/sample/exercise/1',
+    '/screens/lesson/sample/exercise/1?picked=1',
+    '/screens/lesson/sample/exercise/1?picked=0',
     '/screens/lesson/sample/exercise/2',
     '/screens/lesson/sample/exercise/3',
     '/screens/lesson/sample/feedback',
     '/screens/finished',
+    '/screens/finished/no-goal',
 ];
+const LAPTOP = { width: 1366, height: 650 };
+
+/** A theme color as the browser computes it, for comparing with what an element shows. */
+const themeColor = (page, name) => page.evaluate((colorName) => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = `var(--color-${colorName})`;
+    document.body.appendChild(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+}, name);
+const styleOf = (locator, property) => locator.first().evaluate((el, prop) => getComputedStyle(el)[prop], property);
 
 async function open(page, path) {
     const response = await page.goto(COURSE + path);
@@ -126,6 +141,49 @@ test.describe('The course screens on a computer (spec)', () => {
         expect(apart, 'the text and the video overlap or stack').toBe(true);
     });
 
+    test('MYCOURSE-03 done, current and not-started units each look different', async ({ page }) => {
+        await open(page, '/screens/my-course/in-progress');
+        const backgroundOf = (state) => styleOf(page.locator(`[data-unit-state="${state}"]`), 'backgroundColor');
+        const looks = new Set([await backgroundOf('done'), await backgroundOf('current'), await backgroundOf('ahead')]);
+        expect(looks.size, 'two unit states share a color').toBe(3);
+    });
+
+    test('MYCOURSE-06 the course path is compact, its text at its size', async ({ page }) => {
+        await open(page, '/screens/my-course/in-progress');
+        const units = page.locator('[data-unit]');
+        const count = await units.count();
+        expect(count).toBeGreaterThan(1);
+        for (let i = 0; i < count; i++) {
+            const unit = units.nth(i);
+            expect(parseFloat(await styleOf(unit, 'paddingTop')), `unit ${i + 1} padding above`).toBeLessThanOrEqual(16);
+            expect(parseFloat(await styleOf(unit, 'paddingBottom')), `unit ${i + 1} padding below`).toBeLessThanOrEqual(16);
+            expect(parseFloat(await styleOf(unit.locator('h3'), 'fontSize')), `unit ${i + 1} title size`).toBeGreaterThanOrEqual(20);
+            expect(parseFloat(await styleOf(unit.locator('p').last(), 'fontSize')), `unit ${i + 1} text size`).toBeGreaterThanOrEqual(16);
+            if (i > 0) {
+                const before = await units.nth(i - 1).boundingBox();
+                const box = await unit.boundingBox();
+                expect(box.y - (before.y + before.height), `space above unit ${i + 1}`).toBeLessThanOrEqual(8);
+            }
+        }
+    });
+
+    test('LESSON-05 the example answer is not in a correct color, and my answer is no box to type in', async ({ page }) => {
+        await open(page, '/screens/lesson/sample/exercise/1?picked=1');
+        const correct = await styleOf(page.locator('[data-verdict="right"]'), 'backgroundColor');
+
+        await open(page, '/screens/lesson/sample/feedback');
+        const model = page.locator('[data-model-answer]').first();
+        const background = await styleOf(model, 'backgroundColor');
+        for (const [what, color] of [['the Correct tag', correct], ['wash', await themeColor(page, 'wash')], ['conditions', await themeColor(page, 'conditions')]]) {
+            expect(background, `the example answer is in the color of ${what}`).not.toBe(color);
+        }
+
+        const mine = page.locator('[data-your-answer]').first();
+        for (const side of ['borderTopWidth', 'borderBottomWidth']) {
+            expect(parseFloat(await styleOf(mine, side)), `my answer has a ${side}`).toBe(0);
+        }
+    });
+
     test('LESSON-05 on a computer my answer and the model answer sit side by side', async ({ page }) => {
         await open(page, '/screens/lesson/sample/feedback');
         const item = page.locator('[data-feedback-item]').first();
@@ -133,6 +191,19 @@ test.describe('The course screens on a computer (spec)', () => {
         const model = await item.locator('[data-model-answer]').boundingBox();
         expect(model.y).toBeLessThan(mine.y + mine.height);
         expect(Math.abs(model.x - mine.x)).toBeGreaterThan(mine.width / 2);
+    });
+});
+
+test.describe('A lesson on a laptop (spec)', () => {
+    test.use({ viewport: LAPTOP });
+
+    test('LESSON-08 the title, the video, the text and the start button fit without scrolling', async ({ page }) => {
+        await open(page, '/screens/lesson/sample');
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        for (const [what, selector] of [['title', 'main h1'], ['video', '[data-video-slot]'], ['text', '[data-lesson-text]'], ['start button', 'main [data-main-action]']]) {
+            const box = await page.locator(selector).first().boundingBox();
+            expect(box.y + box.height, `the ${what} runs below the screen`).toBeLessThanOrEqual(LAPTOP.height);
+        }
     });
 });
 
@@ -175,6 +246,16 @@ test.describe('Doing a lesson (spec)', () => {
         const wrongWords = (await wrong.innerText()).trim();
         expect(rightWords.length).toBeGreaterThan(0);
         expect(rightWords).not.toBe(wrongWords);
+    });
+
+    test('LESSON-03 the click-through shows a correct and a wrong answer picked', async ({ page }) => {
+        await open(page, '/screens/lesson/sample/exercise/1?picked=1');
+        await expect(page.locator('[data-verdict="right"]')).toBeVisible();
+        await expect(page.locator('[data-verdict="wrong"]:visible')).toHaveCount(0);
+
+        await open(page, '/screens/lesson/sample/exercise/1?picked=0');
+        await expect(page.locator('[data-verdict="wrong"]:visible')).toHaveCount(1);
+        await expect(page.locator('[data-verdict="right"]')).toBeHidden();
     });
 
     test('LESSON-03 an option can be picked with the keyboard', async ({ page }) => {
