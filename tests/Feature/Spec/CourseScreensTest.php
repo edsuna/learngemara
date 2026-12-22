@@ -486,9 +486,17 @@ class CourseScreensTest extends TestCase
     #[Test]
     public function real_pages_ignore_picked(): void
     {
+        // The top bar and the page body, the parts any handling of ?picked would change.
+        // Whole documents differ by Livewire's injected assets, which it adds to the
+        // first page a test renders and not the second.
+        $parts = fn (string $html) => [
+            $this->part('~<nav.*?</nav>~s', $html, 'top bar'),
+            $this->main($html),
+        ];
         $this->actingAs($this->enrolled());
-        $this->assertSame($this->screen('/my-course'), $this->screen('/my-course?picked=0'));
-        $this->assertSame($this->screen('/'), $this->screen('/?picked=0'));
+        foreach (['/my-course', '/'] as $path) {
+            $this->assertSame($parts($this->screen($path)), $parts($this->screen($path . '?picked=0')), $path);
+        }
     }
 
     /** LESSON-04 - A short answer has a one-line field, in-your-own-words a larger one, both following the writer's direction. */
