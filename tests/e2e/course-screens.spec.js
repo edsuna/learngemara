@@ -290,6 +290,10 @@ test.describe('Doing a lesson (spec)', () => {
 });
 
 test.describe('The click-through meets the accessibility checks (spec)', () => {
+    // Each test opens all 17 screens; at one worker a page takes about 1.5s, so the
+    // 30s default is too short. What the tests check is unchanged.
+    test.setTimeout(120000);
+
     test('SCREENS-07 one main heading and headings in order on every screen', async ({ page }) => {
         for (const path of SCREENS) {
             await open(page, path);
