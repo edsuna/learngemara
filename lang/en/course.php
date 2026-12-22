@@ -126,45 +126,50 @@ return [
     'passwords_differ' => 'The two passwords do not match.',
 
     'my_course_heading' => 'You\'re enrolled.',
+    'my_course_started_heading' => 'My course',
     'my_course_body' => 'Your first lesson will open here soon.',
-    'my_course_how' => 'Twenty lessons, about twenty minutes a day. Each one is a short video, the same lesson as text, and a few exercises.',
-    'my_course_goal_label' => 'What you hope to get out of the course',
+    // The landing page's terms (Avigail, 2026-12-22). No number of lessons until David sets it.
+    'my_course_how' => 'Each day: a two-minute video, the same lesson as text if you prefer, then you practice.',
+    'my_course_link' => 'My course',
     'start_lesson_1' => 'Start lesson 1',
-    'continue_lesson' => 'Continue today\'s lesson',
+    'continue_lesson' => 'Continue learning',
     'path_heading' => 'Your course',
     'unit_done' => 'Done',
     'unit_current' => 'You are here',
-    'unit_ahead' => 'Ahead',
     'open_unit' => 'Open',
-    'streak' => ':count day streak',
+    'streak' => ':count-day streak',
 
-    // A lesson, its exercises and their feedback
+    // A lesson, its exercises and the review of the answers
     'lesson_place' => 'Unit :unit · Lesson :lesson',
+    'lesson_intro' => 'Watch the video or read the lesson, then try the exercises.',
     'lesson_text_heading' => 'Read it as text',
     'video_empty' => 'The video will appear here.',
     'start_exercises' => 'Start the exercises',
-    'exercise_step' => ':current of :total',
+    'exercise_step' => 'Question :current of :total',
     'back' => 'Back',
     'next' => 'Next',
-    'submit_answers' => 'Submit and see feedback',
-    'answer_right' => 'Right',
+    'submit_answers' => 'Submit and review your answers',
+    'answer_right' => 'Correct',
     'answer_wrong' => 'Not quite',
     'your_answer' => 'Your answer',
-    'model_answer' => 'Model answer',
-    'feedback_heading' => 'Feedback',
-    'lesson_done' => 'Lesson done.',
+    'model_answer' => 'Example answer',
+    'feedback_heading' => 'Review your answers',
+    'lesson_done' => 'Lesson complete!',
     'back_to_course' => 'Back to my course',
 
-    // The first lesson is an introduction (meeting 2026-12-15).
+    // The first lesson is an introduction (meeting 2026-12-15). It asks the goal
+    // (Avigail, 2026-12-22), which the finished page shows back.
     'intro_comfort_question' => 'How comfortable do you feel analyzing a case in Gemara?',
     'intro_comfort_options' => ['Not yet', 'A little', 'Fairly', 'Very'],
     'intro_sugya_question' => 'Which sugya would you like to work on?',
+    'intro_goal_question' => 'What would you like to get out of this course? (optional)',
 
     // The finished page
-    'finished_heading' => 'Finished.',
-    'finished_line' => 'You have learned to read a case, name its din and act, and find what shapes the ruling.',
-    'finished_closer' => 'Do you feel closer to what you hoped for when you began?',
-    'finished_tool_heading' => 'One more thing: the tool',
+    'finished_heading' => 'You\'ve completed the course!',
+    'finished_line' => 'You worked through every unit: reading a case, naming its din and its act, and finding what shapes the ruling.',
+    'finished_goal_label' => 'When you began, you wrote:',
+    'finished_closer' => 'Do you feel closer to it now?',
+    'finished_tool_heading' => 'Put what you\'ve learned into practice',
     'open_tool' => 'Open the tool',
 
     // The course screens click-through (docs/spec/course-screens.md). Shown only
@@ -175,15 +180,17 @@ return [
     'screens_real_heading' => 'Pages as they are',
     'screens_list' => [
         'not_started' => 'My course, before the first lesson',
-        'no_goal' => 'My course, before the first lesson, no goal written',
         'in_progress' => 'My course, in progress',
         'intro' => 'The first lesson',
-        'intro_exercise' => 'The first lesson, exercise :number',
-        'intro_feedback' => 'The first lesson, feedback',
+        'intro_exercise' => 'The first lesson, question :number',
+        'intro_feedback' => 'The first lesson, review your answers',
         'sample' => 'A later lesson',
-        'sample_exercise' => 'A later lesson, exercise :number',
-        'feedback' => 'Feedback',
-        'finished' => 'Finished',
+        'sample_exercise' => 'A later lesson, question :number',
+        'sample_right' => 'A later lesson, question 1, the correct answer picked',
+        'sample_wrong' => 'A later lesson, question 1, a wrong answer picked',
+        'feedback' => 'A later lesson, review your answers',
+        'finished' => 'Course completed, with a goal written',
+        'finished_no_goal' => 'Course completed, no goal written',
     ],
 
     // Privacy policy

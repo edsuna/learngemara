@@ -26,6 +26,10 @@
 
                     {{-- Contact, Privacy and Accessibility live in the footer (COURSE-16). --}}
                     <div id="course-menu" class="absolute right-4 top-full z-20 hidden w-60 flex-col gap-1 rounded-field border-2 border-ink bg-paper p-3 shadow-card sm:static sm:flex sm:w-auto sm:flex-row sm:items-center sm:gap-x-5 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+                        {{-- My course, for an enrolled student who is signed in (MYCOURSE-07). --}}
+                        @if (auth()->user()?->enrollment)
+                            <a href="{{ route('course.my') }}" @if (request()->routeIs('course.my')) aria-current="page" @endif class="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">{{ __('course.my_course_link') }}</a>
+                        @endif
                         <a href="{{ request()->routeIs('course.landing') ? '' : route('course.landing') }}#about-the-method" class="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{{ __('course.about_method_link') }}</a>
                         <a href="{{ $toolAddress }}" class="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{{ __('course.use_tool') }}</a>
 

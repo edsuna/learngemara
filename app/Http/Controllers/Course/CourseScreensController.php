@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Course;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -36,7 +37,6 @@ class CourseScreensController extends Controller
         }
 
         return view('course.my-course', [
-            'goal' => $state === 'no-goal' ? null : __('course_sample.goal'),
             'started' => $started,
             'startUrl' => route('course.screens.lesson', $started ? 'sample' : 'intro'),
             'units' => $units,
@@ -57,7 +57,7 @@ class CourseScreensController extends Controller
         ]);
     }
 
-    public function exercise(string $lesson, int $number): View
+    public function exercise(Request $request, string $lesson, int $number): View
     {
         $this->guard();
 
@@ -65,9 +65,16 @@ class CourseScreensController extends Controller
         $total = count($data['exercises']);
         abort_unless($number >= 1 && $number <= $total, 404);
 
+        // A multiple-choice screen can be shown with an option already picked, so the
+        // review can see the correct and a wrong answer (SCREENS-01). Click-through only.
+        $exercise = $data['exercises'][$number - 1];
+        $picked = $request->query('picked');
+        $exercise['picked'] = $exercise['type'] === 'choice' && is_string($picked) && ctype_digit($picked)
+            && (int) $picked < count($exercise['options']) ? (int) $picked : null;
+
         return view('course.exercise', [
             'lesson' => $data,
-            'exercise' => $data['exercises'][$number - 1],
+            'exercise' => $exercise,
             'number' => $number,
             'total' => $total,
             'backUrl' => $number === 1
@@ -106,11 +113,13 @@ class CourseScreensController extends Controller
         ]);
     }
 
-    public function finished(): View
+    public function finished(?string $state = null): View
     {
         $this->guard();
 
         return view('course.finished', [
+            // The goal written in the first lesson, shown back (Avigail, 2026-12-22).
+            'goal' => $state === 'no-goal' ? null : __('course_sample.goal'),
             'video' => null,
             'toolUrl' => config('course.tool_url') . route('gemara_cases.create', [], false),
             'sample' => true,
@@ -136,6 +145,7 @@ class CourseScreensController extends Controller
             $data['exercises'] = [
                 ['type' => 'choice', 'question' => __('course.intro_comfort_question'), 'options' => __('course.intro_comfort_options'), 'correct' => null],
                 ['type' => 'short', 'question' => __('course.intro_sugya_question')],
+                ['type' => 'long', 'question' => __('course.intro_goal_question')],
             ];
         }
 

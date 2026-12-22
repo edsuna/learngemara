@@ -4,4 +4,4 @@
     <meta name="robots" content="noindex, nofollow">
 @endpush
 
-<p data-sample class="mt-6 inline-flex rounded-mark bg-act px-3 py-1 text-sm font-semibold text-ink">{{ __('course.sample_mark') }}</p>
+<p data-sample class="inline-flex rounded-mark bg-act px-3 py-1 text-sm font-semibold text-ink">{{ __('course.sample_mark') }}</p>

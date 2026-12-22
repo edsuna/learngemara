@@ -7,18 +7,21 @@
         $list = __('course.screens_list');
         $screens = [
             [$list['not_started'], route('course.screens.my-course', 'not-started')],
-            [$list['no_goal'], route('course.screens.my-course', 'no-goal')],
             [$list['in_progress'], route('course.screens.my-course', 'in-progress')],
             [$list['intro'], route('course.screens.lesson', 'intro')],
             [__('course.screens_list.intro_exercise', ['number' => 1]), route('course.screens.exercise', ['intro', 1])],
             [__('course.screens_list.intro_exercise', ['number' => 2]), route('course.screens.exercise', ['intro', 2])],
+            [__('course.screens_list.intro_exercise', ['number' => 3]), route('course.screens.exercise', ['intro', 3])],
             [$list['intro_feedback'], route('course.screens.feedback', 'intro')],
             [$list['sample'], route('course.screens.lesson', 'sample')],
             [__('course.screens_list.sample_exercise', ['number' => 1]), route('course.screens.exercise', ['sample', 1])],
+            [$list['sample_right'], route('course.screens.exercise', ['sample', 1, 'picked' => 1])],
+            [$list['sample_wrong'], route('course.screens.exercise', ['sample', 1, 'picked' => 0])],
             [__('course.screens_list.sample_exercise', ['number' => 2]), route('course.screens.exercise', ['sample', 2])],
             [__('course.screens_list.sample_exercise', ['number' => 3]), route('course.screens.exercise', ['sample', 3])],
             [$list['feedback'], route('course.screens.feedback', 'sample')],
             [$list['finished'], route('course.screens.finished')],
+            [$list['finished_no_goal'], route('course.screens.finished', 'no-goal')],
         ];
         $real = [
             [__('course.page_title'), route('course.landing')],

@@ -7,7 +7,7 @@
 @section('title', $lesson['title'])
 
 @section('main')
-    <div class="mx-auto flex max-w-prose flex-col gap-6 py-8 sm:py-14">
+    <div class="mx-auto flex max-w-prose flex-col gap-5 py-6 sm:py-12">
         <header class="flex flex-col items-start gap-3">
             @if ($sample)
                 <x-course.sample />
@@ -29,7 +29,7 @@
             <x-course.heading id="exercise-question" size="section">{{ $exercise['question'] }}</x-course.heading>
 
             @if ($exercise['type'] === 'choice')
-                <x-course.choice :options="$exercise['options']" :correct="$exercise['correct'] ?? null" labelledby="exercise-question" />
+                <x-course.choice :options="$exercise['options']" :correct="$exercise['correct'] ?? null" :picked="$exercise['picked'] ?? null" labelledby="exercise-question" />
             @else
                 <x-course.answer-box :kind="$exercise['type']" />
             @endif

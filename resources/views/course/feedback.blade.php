@@ -1,12 +1,12 @@
 @extends('layouts.course')
 
 {{-- Feedback after the last exercise (LESSON-05). It takes lesson, items
-     (question, answer, model), courseUrl, streak and sample. --}}
+     (question, answer, model), courseUrl, streak and sample: "Review your answers". --}}
 
 @section('title', __('course.feedback_heading'))
 
 @section('main')
-    <div class="flex flex-col gap-8 py-8 sm:py-14">
+    <div class="flex flex-col gap-6 py-6 sm:py-12">
         <header class="flex flex-col items-start gap-3">
             @if ($sample)
                 <x-course.sample />
