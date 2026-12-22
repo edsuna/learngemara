@@ -13,6 +13,8 @@ import { FIXTURE } from './support/helpers.js';
 const COURSE = 'http://course.localhost:8000';
 const ENROLL = COURSE + '/enroll';
 const MY_COURSE = COURSE + '/my-course';
+// The Enroll button. The Google button is a submit button of the same form, with its own address.
+const ENROLL_BUTTON = 'main button[type="submit"]:not([formaction])';
 
 async function signInAsFixture(page) {
     await page.goto(COURSE + '/sign-in');
@@ -33,14 +35,14 @@ async function fillEnrollAsGuest(page) {
     await page.fill('input[name="email"]', `e2e-enroll-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`);
     await page.fill('input[name="password"]', 'e2e-enroll-password');
     await page.fill('input[name="password_confirmation"]', 'e2e-enroll-password');
-    await page.locator('textarea[name="goal"]').fill('To read a sugya with confidence');
+    await page.locator('input[name="life_stage"][value="working"]').check();
     await page.locator('input[name="pledge"]').check();
 }
 
 test.describe('Enrolling (spec)', () => {
     test('ENROLL-01 ENROLL-03 ENROLL-12 COURSE-13 one page from Enroll to my course', async ({ page }) => {
         await fillEnrollAsGuest(page);
-        await page.locator('main button[type="submit"]').click();
+        await page.locator(ENROLL_BUTTON).click();
         await expect(page).toHaveURL(MY_COURSE);
         await expect(page.locator('h1')).toBeVisible();
 
@@ -56,29 +58,52 @@ test.describe('Enrolling (spec)', () => {
         await signInAsFixture(page);
         await page.locator('main a[href$="/enroll"]').first().click();
         await expect(page).toHaveURL(ENROLL);
-        await expect(page.locator('textarea[name="goal"]')).toBeVisible();
+        await expect(page.locator('input[name="life_stage"]').first()).toBeVisible();
+        await expect(page.locator('[name="goal"]')).toHaveCount(0);
         await expect(page.locator('input[name="email"]')).toHaveCount(0);
         await expect(page.locator('input[name="password"]')).toHaveCount(0);
     });
 
-    test('ENROLL-06 ENROLL-20 a refused form keeps my answers and shows why', async ({ page }) => {
+    test('ENROLL-06 ENROLL-20 a refused form keeps my answers, shows why and focuses the first problem', async ({ page }) => {
         await fillEnrollAsGuest(page);
-        await page.locator('input[name="life_stage"]').fill('Gap year');
+        await page.locator('input[name="life_stage"][value="other"]').check();
+        await page.locator('input[name="life_stage_other"]').fill('Gap year');
         await page.locator('input[name="pledge"]').uncheck();
         // The browser's own required check would stop this before the server sees it.
         await page.locator('main form').evaluate((form) => { form.noValidate = true; });
-        await page.locator('main button[type="submit"]').click();
+        await page.locator(ENROLL_BUTTON).click();
 
         await expect(page).toHaveURL(ENROLL);
         await expect(page.locator('[role="alert"]').first()).toBeVisible();
-        await expect(page.locator('input[name="life_stage"]')).toHaveValue('Gap year');
+        await expect(page.locator('input[name="pledge"]')).toBeFocused();
+        await expect(page.locator('input[name="pledge"]')).toBeInViewport();
+        await expect(page.locator('input[name="life_stage"][value="other"]')).toBeChecked();
+        await expect(page.locator('input[name="life_stage_other"]')).toHaveValue('Gap year');
         await expect(page.locator('input[name="name"]')).toHaveValue('E2E Enrolling Student');
         await expect(page.locator('input[name="password"]')).toHaveValue('');
     });
 
     test('ENROLL-16 the enroll page shows a usable Google choice to a guest', async ({ page }) => {
         await page.goto(ENROLL);
-        await expect(page.locator('main a[href$="/auth/google"]')).toBeVisible();
+        await expect(page.locator('main button[formaction$="/enroll/google"]')).toBeVisible();
+    });
+
+    test('ENROLL-27 the two modes switch in place with the keyboard', async ({ page }) => {
+        await page.goto(ENROLL);
+        await page.evaluate(() => { window.__samePage = true; });
+        await expect(page.locator('input[name="name"]')).toBeVisible();
+        await expect(page.locator('input[name="signin_email"]')).toBeHidden();
+
+        await page.locator('input[name="account_mode"][value="new"]').focus();
+        await page.keyboard.press('ArrowDown');
+
+        await expect(page.locator('input[name="account_mode"][value="existing"]')).toBeChecked();
+        await expect(page.locator('input[name="signin_email"]')).toBeVisible();
+        await expect(page.locator('input[name="signin_password"]')).toBeVisible();
+        await expect(page.locator('main a[href$="/password/reset"]')).toBeVisible();
+        await expect(page.locator('input[name="name"]')).toBeHidden();
+        await expect(page.locator('input[name="password_confirmation"]')).toBeHidden();
+        expect(await page.evaluate(() => window.__samePage)).toBe(true);
     });
 
     test('PRIVACY-07 the notice is visible beside the form', async ({ page }) => {
@@ -118,13 +143,19 @@ test.describe('Enrolling on a phone (spec)', () => {
         await fillEnrollAsGuest(page);
         await expectNoSidewaysScroll(page);
 
-        const submit = page.locator('main button[type="submit"]');
+        const submit = page.locator(ENROLL_BUTTON);
         await submit.scrollIntoViewIfNeeded();
         await expect(submit).toBeInViewport();
         await submit.click();
 
         await expect(page).toHaveURL(MY_COURSE);
         await expectNoSidewaysScroll(page);
+    });
+
+    test('ENROLL-31 the Google button and the first account box show without scrolling', async ({ page }) => {
+        await page.goto(ENROLL);
+        await expect(page.locator('main button[formaction$="/enroll/google"]')).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('input[name="name"]')).toBeInViewport({ ratio: 1 });
     });
 
     test('ACCESS-04 the privacy, contact and accessibility pages fit a phone', async ({ page }) => {
@@ -295,6 +326,18 @@ test.describe('What the accessibility statement claims (spec)', () => {
             const unreachable = await controls.evaluateAll((elements) => elements.filter((el) => el.tabIndex < 0).length);
             expect(unreachable).toBe(0);
 
+            // Tab lands on one radio button of a group and the arrow keys move within it,
+            // so a group of radio buttons is one stop.
+            const stops = await controls.evaluateAll((elements) => {
+                const groups = new Set();
+                return elements.filter((el) => {
+                    if (el.type !== 'radio') return true;
+                    if (groups.has(el.name)) return false;
+                    groups.add(el.name);
+                    return true;
+                }).length;
+            });
+
             await page.evaluate(() => {
                 window.__reached = new Set();
                 document.addEventListener('focusin', (event) => {
@@ -303,10 +346,10 @@ test.describe('What the accessibility statement claims (spec)', () => {
                 // Tabbing into the slideshow would leave this document and never come back.
                 document.querySelectorAll('iframe').forEach((frame) => frame.setAttribute('tabindex', '-1'));
             });
-            for (let i = 0; i < total + 2; i++) {
+            for (let i = 0; i < stops + 2; i++) {
                 await page.keyboard.press('Tab');
             }
-            expect(await page.evaluate(() => window.__reached.size)).toBe(total);
+            expect(await page.evaluate(() => window.__reached.size)).toBe(stops);
         }
     });
 

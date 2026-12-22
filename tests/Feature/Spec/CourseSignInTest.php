@@ -21,7 +21,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * docs/spec/course-signin.md, and PRIVACY-09 in docs/spec/site-pages.md.
+ * docs/spec/course-signin.md.
  *
  * Requests name the course address, because that is what selects the course
  * routes. Copy comes from lang keys. Google is faked in every test here: these
@@ -100,8 +100,12 @@ class CourseSignInTest extends TestCase
         }
         $this->assertStringContainsString('href="' . self::COURSE . '/auth/google"', $main);
         $this->assertStringContainsString(e(__('course.google_button')), $main);
-        $this->assertStringContainsString('href="' . self::COURSE . '/enroll"', $main);
+        $this->assertStringContainsString(e(__('course.signin_welcome')), $main);
+        $this->assertMatchesRegularExpression('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/enroll"[^>]*>\s*' . preg_quote(e(__('course.enroll_for_free')), '~') . '~', $main, 'no "Enroll for free" link');
         $this->assertStringContainsString('href="' . self::COURSE . '/password/reset"', $main);
+        // No data paragraph (Avigail, 2026-12-22).
+        $this->assertStringNotContainsString(e(__('course.register_notice')), $main);
+        $this->assertStringNotContainsString(e(__('course.data_line')), $main);
         $this->part('~<footer.*?</footer>~s', $html, 'footer');
         $submit = $this->part('~<main.*<button[^>]*type="submit"[^>]*>~s', $html, 'submit button');
         $this->assertStringContainsString('data-button', $submit);
@@ -123,18 +127,6 @@ class CourseSignInTest extends TestCase
 
             $this->post(self::COURSE . '/logout');
         }
-    }
-
-    /** SIGNIN-03 - The enroll page's sign-in link leads to the course sign-in page. */
-    #[Test]
-    public function the_enroll_page_link_leads_to_the_course_sign_in_page(): void
-    {
-        $html = $this->get(self::COURSE . '/enroll')->assertOk()->getContent();
-        $main = $this->part('~<main.*</main>~s', $html, 'main');
-
-        $link = html_entity_decode($this->part('~<a[^>]*href="([^"]*)"[^>]*>\s*' . preg_quote(e(__('course.sign_in_instead')), '~') . '~', $main, 'Sign in to enroll link'));
-        $this->assertStringStartsWith(self::SIGN_IN, $link);
-        $this->assertCourseSignInPage($this->get($link)->assertOk()->getContent());
     }
 
     /** SIGNIN-03 - My course, opened while signed out, leads to the course sign-in page and back. */
@@ -217,6 +209,12 @@ class CourseSignInTest extends TestCase
                 ->getContent();
 
             $this->assertGuest();
+            // The message is about the pair, so it stands above both boxes.
+            $this->assertLessThan(
+                strpos($html, $this->part('~<input[^>]*\bname="email"[^>]*>~', $html, 'email box')),
+                strpos($html, e(__('course.signin_failed'))),
+                'the message is not above the email box'
+            );
             $email = $form['email'] ?? 'student@example.test';
             $this->assertStringContainsString('value="' . $email . '"', $html, 'the email was not kept');
             $this->assertDoesNotMatchRegularExpression('~<input[^>]*name="password"[^>]*value="[^"]+"~', $html, 'the password box is not empty');
@@ -393,14 +391,14 @@ class CourseSignInTest extends TestCase
         $this->assertNull($user->enrollment, 'the person was enrolled');
     }
 
-    /** PRIVACY-09 - The course sign-in page carries a notice. */
+    /** SIGNIN-17 - No Sign in button in the top bar on the sign-in page. */
     #[Test]
-    public function the_course_sign_in_page_carries_a_notice(): void
+    public function no_sign_in_button_on_the_sign_in_page(): void
     {
         $html = $this->get(self::SIGN_IN)->assertOk()->getContent();
-        $main = $this->part('~<main.*</main>~s', $html, 'main');
+        $nav = $this->part('~<nav.*?</nav>~s', $html, 'top bar');
+        $this->assertDoesNotMatchRegularExpression('~href="[^"]*/sign-in~', $nav, 'the top bar offers Sign in on the sign-in page');
 
-        $this->assertStringContainsString(e(__('course.register_notice')), $main);
-        $this->assertStringContainsString('href="' . self::COURSE . '/privacy"', $main);
+        $this->assertStringStartsWith(self::SIGN_IN, $this->headerSignInLink('/privacy'));
     }
 }

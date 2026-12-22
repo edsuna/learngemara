@@ -123,16 +123,25 @@ class SitePagesTest extends TestCase
 
         // Portability is not a right under Israeli law, and the site cannot deliver it.
         $this->assertStringNotContainsStringIgnoringCase('portab', $response->getContent());
+
+        // No age is asked, so the policy says nothing about parent approval.
+        $this->assertStringNotContainsStringIgnoringCase('parent approval', $response->getContent());
     }
 
     /** PRIVACY-05 - The policy addresses age, retention and changes. */
     #[Test]
     public function the_policy_addresses_age_retention_and_changes(): void
     {
-        $this->get(self::COURSE . '/privacy')
+        $html = $this->get(self::COURSE . '/privacy')
             ->assertSee(__('course.privacy_under_13'))
             ->assertSee(__('course.privacy_retention'))
-            ->assertSee(__('course.privacy_changes'));
+            ->assertSee(__('course.privacy_changes'))
+            ->getContent();
+
+        $this->assertStringContainsStringIgnoringCase('under 13', __('course.privacy_under_13'));
+        // The code that deleted data on learning a user's age is gone, so the page makes no
+        // such promise (Avigail, 2026-12-22).
+        $this->assertDoesNotMatchRegularExpression('~learn[^.]*under 13[^.]*delete~i', strip_tags($html));
     }
 
     /** PRIVACY-06 - The footer links to the privacy policy. */
@@ -143,33 +152,23 @@ class SitePagesTest extends TestCase
         $this->assertFooterLinksTo('/privacy', __('course.privacy_link'));
     }
 
-    /** PRIVACY-07 - A guest on the enroll page sees the notice for the account and the enrollment. */
+    /** PRIVACY-07 - The enroll page carries one line about data, for a guest and for someone signed in. */
     #[Test]
-    public function the_enroll_page_carries_a_notice_for_a_guest(): void
+    public function the_enroll_page_carries_one_line_about_data(): void
     {
-        $html = $this->get(self::COURSE . '/enroll')
-            ->assertOk()
-            ->assertSee(__('course.enroll_notice'))
-            ->assertSee('David Suna')
-            ->getContent();
+        foreach ([null, User::factory()->create()] as $who) {
+            if ($who) {
+                $this->actingAs($who);
+            }
+            $html = $this->get(self::COURSE . '/enroll')->assertOk()->getContent();
+            preg_match('~<main.*?</main>~s', $html, $main);
 
-        preg_match('~<main.*?</main>~s', $html, $main);
-        $this->assertStringContainsString('href="' . self::COURSE . '/privacy"', $main[0]);
-    }
-
-    /** PRIVACY-07 - The enroll page carries a notice. */
-    #[Test]
-    public function the_enroll_page_carries_a_notice(): void
-    {
-        $html = $this->actingAs(User::factory()->create())
-            ->get(self::COURSE . '/enroll')
-            ->assertOk()
-            ->assertSee(__('course.intake_notice'))
-            ->assertSee('David Suna')
-            ->getContent();
-
-        preg_match('~<main.*?</main>~s', $html, $main);
-        $this->assertStringContainsString('href="' . self::COURSE . '/privacy"', $main[0]);
+            $line = '~<p[^>]*>\s*' . preg_quote(e(__('course.data_line')), '~') . '\s*<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/privacy"[^>]*>\s*' . preg_quote(e(__('course.notice_link')), '~') . '\s*</a>\s*</p>~';
+            $this->assertMatchesRegularExpression($line, $main[0], 'the data line with its link is not one paragraph');
+            // Each answer is marked required or optional beside it (ENROLL-32).
+            $this->assertStringContainsString(e(__('course.pledge_required_mark')), $main[0]);
+            $this->assertStringContainsString(e(__('course.stage_label')), $main[0]);
+        }
     }
 
     /** PRIVACY-08 - The register page carries a notice, from the course and from the tool. */

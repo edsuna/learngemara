@@ -28,17 +28,6 @@ test.describe('Signing in on the course (spec)', () => {
         await expect(page).toHaveURL(COURSE + '/privacy');
         await expect(page.locator('nav form[action$="/logout"] button')).toBeVisible();
     });
-
-    test('SIGNIN-03 the enroll page sign-in link leads to the course page and back', async ({ page }) => {
-        await page.goto(COURSE + '/enroll');
-        await page.locator('main a[href*="/sign-in"]').click();
-        await expect(page).toHaveURL(new RegExp('^' + SIGN_IN));
-        await expect(page.locator('[data-course] h1')).toBeVisible();
-
-        await fillAndSubmit(page);
-        await expect(page).toHaveURL(COURSE + '/enroll');
-        await expect(page.locator('input[name="password"]')).toHaveCount(0);
-    });
 });
 
 test.describe('Signing in on a phone (spec)', () => {
