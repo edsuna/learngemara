@@ -38,10 +38,10 @@ Not signed in, in this order:
    Switching modes changes the boxes in place, with no page load and no script: the choice is a pair of
    radio buttons, which work with the keyboard. "I'm new" is chosen at first. After a refused form, the
    mode the person used is chosen again.
-4. The questions, then the pledge, then the Enroll button.
+4. Stage of life, then the pledge, then the Enroll button.
 
 Signed in, never enrolled (for example back from Google): "You're signed in." then the heading
-"Complete your enrollment", one line saying the two questions are optional, the questions and pledge,
+"Complete your enrollment", one line saying the question is optional, stage of life and the pledge,
 and the button "Complete enrollment".
 
 On a phone the page keeps the text size and has less empty space, so the Google button and the first
@@ -49,27 +49,30 @@ account box show without scrolling.
 
 ## Google carries the answers
 
-The Google button sends what the person has typed so far, the goal, the stage of life and the pledge,
-along with them. Nothing typed is lost:
+The Google button sends what the person has chosen so far, the stage of life and the pledge, along
+with them. Nothing chosen is lost:
 
 - If the pledge was ticked, they come back signed in and enrolled, on My course.
-- If not, they come back to the enroll page, signed in, with only the questions, and what they typed
-  is still there.
+- If not, they come back to the enroll page, signed in, with only stage of life and the pledge, and
+  what they chose is still there.
 - If they were already enrolled, they come back to My course and the answers are not stored again.
 
 If Google refuses because the email already has a password account (AUTH-38), the person comes back
-to the enroll page in "I have an account" mode with that message, and what they typed is still there.
+to the enroll page in "I have an account" mode with that message, and what they chose is still there.
 They do not meet the sign-in page.
 
 ## The questions
 
-- **Goal:** "What would you like to get out of this course? (optional)", a smaller box than before.
 - **Stage of life (optional):** a choice of Student, Working, Retired, or Other. Other opens a short box
   where the person can say it in their own words, also optional.
 - **The pledge:** the wording stays. It is marked "(Required)".
 
-Only the pledge is required. The goal and stage of life are optional, because a question should not
-stop anyone from enrolling.
+Only the pledge is required. Stage of life is optional, because a question should not stop anyone
+from enrolling.
+
+The goal question is not on this page. Avigail, 2026-12-22: "It should be taken out of the
+enrollment and put into the first lesson." The column `enrollments.goal_text` stays in the database,
+unused by this page, for the first lesson.
 
 The stage of life is stored in the same column as before (`enrollments.life_stage`, up to 100
 characters): a fixed code for a listed choice (`student`, `working`, `retired`), and for Other the
@@ -119,6 +122,8 @@ These IDs are retired and are not reused:
   under 13. The age question was removed (meeting 2026-12-15).
 - ENROLL-13 said the intake form needs an account. The enroll page is open to people who are not
   signed in.
+- ENROLL-04 and ENROLL-05 described the goal question. It moves to the first lesson (Avigail,
+  2026-12-22).
 - ENROLL-22 described the "Sign in to enroll" link that left the page. The link is gone: "I have an
   account" on the same page replaces it (Avigail, 2026-12-22). ENROLL-28 covers what replaces it.
 
@@ -148,36 +153,22 @@ Feature: Enrolling
     When I choose Enroll on the course landing page
     Then I am on the enroll page
     And I see "You're signed in." and "Complete your enrollment"
-    And I am told the two questions are optional
+    And I am told the question is optional
     And I see no account part
     And the button reads "Complete enrollment"
 
   # US-W3, US-W4
   Scenario: ENROLL-03 - Completing the enroll page enrolls me                 (specified)
     Given I am signed in and on the enroll page
-    When I write my goal, accept the pledge and submit
+    When I choose my stage of life, accept the pledge and submit
     Then I am enrolled
     And the time I accepted the pledge is recorded
     And I am on my course page in the not-started state
 
   # US-W3, US-W4
-  Scenario: ENROLL-04 - The goal is optional                                  (specified)
-    Given I am on the enroll page
-    When I accept the pledge and submit without a goal
-    Then I am enrolled
-    And I am on my course page
-
-  # US-W3, US-W4
-  Scenario: ENROLL-05 - The goal has a length limit                           (specified)
-    Given I am on the enroll page
-    When I submit a goal longer than 1000 characters
-    Then I am told it is too long
-    And I am not enrolled
-
-  # US-W3, US-W4
   Scenario: ENROLL-06 - The pledge must be accepted                           (specified)
     Given I am on the enroll page
-    When I write my goal and submit without accepting the pledge
+    When I choose my stage of life and submit without accepting the pledge
     Then I am told the pledge is needed
     And I am not enrolled
     And what I already entered is still there
@@ -233,16 +224,16 @@ Feature: Enrolling
     # The test fakes Google. The real thing can only be proven on the course
     # address with the real Google.
     Given I am not signed in and on the enroll page
-    And I have written a goal, chosen a stage of life and ticked the pledge
+    And I have chosen a stage of life and ticked the pledge
     When I continue with Google and it succeeds
     Then I am signed in
     And I am enrolled with those answers
     And I am on my course page
-    Given another person has written a goal and not ticked the pledge
+    Given another person has chosen a stage of life and not ticked the pledge
     When they continue with Google and it succeeds
     Then they are signed in and not enrolled
-    And they are on the enroll page with the questions only
-    And the goal they wrote is still there
+    And they are on the enroll page with stage of life and the pledge only
+    And the stage of life they chose is still chosen
 
   # US-W1
   Scenario: ENROLL-18 - The enroll page and my course page fit a phone        (specified)
@@ -268,7 +259,7 @@ Feature: Enrolling
     And the first box with a problem is focused
     And no account and no enrollment are created
     And I am not signed in
-    And my name, email, goal and stage of life are still there
+    And my name, email and stage of life are still there
     And the password boxes are empty
 
   # US-W3
@@ -295,17 +286,17 @@ Feature: Enrolling
     Then it holds no English words typed into it
     And it uses no left or right spacing, border or alignment classes
     And its email and password boxes are left-to-right
-    And its name, goal and stage-of-life boxes take their direction from what is typed
+    And its name and stage-of-life boxes take their direction from what is typed
 
   # US-W3
   Scenario: ENROLL-26 - Google refuses an email with a password account, and I stay on the enroll page (specified)
     # The case from the meeting of 2026-12-15. The test fakes Google.
     Given an account with a password exists for my email
-    And I am not signed in and on the enroll page, with a goal written
+    And I am not signed in and on the enroll page, with a stage of life chosen
     When I continue with Google using that email
     Then I am on the enroll page in "I have an account" mode
     And I see a message telling me to sign in with my password
-    And the goal I wrote is still there
+    And the stage of life I chose is still chosen
     And I am not signed in
     When I enter my password, accept the pledge and press Enroll
     Then I am signed in and enrolled, on my course page
@@ -332,19 +323,19 @@ Feature: Enrolling
 
   # US-W8
   Scenario: ENROLL-29 - Already enrolled, "I have an account" just signs me in (specified)
-    Given I am enrolled with a goal
+    Given I am enrolled with a stage of life
     And I am not signed in and on the enroll page
-    When I choose "I have an account", enter my email and password, write a different goal and press Enroll
+    When I choose "I have an account", enter my email and password, choose a different stage of life and press Enroll
     Then I am signed in
     And I am on my course page
-    And I still have one enrollment, with my first goal
+    And I still have one enrollment, with my first stage of life
 
   Scenario: ENROLL-30 - A wrong password on the enroll page gets the sign-in page's message (specified)
     Given I am on the enroll page in "I have an account" mode
     When I submit a wrong password, or an email with no account
     Then I see "We couldn't sign you in. Please check your email and password and try again." above the email and password boxes
     And I am not signed in and not enrolled
-    And "I have an account" is still chosen and my email, goal and stage of life are still there
+    And "I have an account" is still chosen and my email and stage of life are still there
     When the account was made through Google
     Then I am told to continue with Google
 
@@ -357,5 +348,6 @@ Feature: Enrolling
   Scenario: ENROLL-32 - The pledge is marked as required                     (specified)
     When I open the enroll page
     Then the pledge is marked "(Required)"
-    And the goal and stage of life are marked "(optional)"
+    And stage of life is marked "(optional)"
+    And there is no goal question
 ```

@@ -65,6 +65,7 @@ Feature: Privacy
   Scenario: PRIVACY-05 - The policy addresses age, retention and changes      (specified)
     When I open the privacy policy
     Then it says the site is not for children under 13
+    And it makes no promise to delete data on learning a user's age
     And it says how long data is kept
     And it says how changes to the policy are announced
 
