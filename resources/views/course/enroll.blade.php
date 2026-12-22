@@ -17,7 +17,10 @@
             <p class="mt-3 text-lg">{{ __('course.complete_optional') }}</p>
         @endif
 
-        <form method="POST" action="{{ route('course.enroll.store') }}" class="mt-6 space-y-6">
+        {{-- novalidate: a box in the mode the person left stays in the form, hidden, and the
+             browser would refuse to send the form for it with no message anyone can see.
+             The server checks every box and focuses the first problem (ENROLL-20, ENROLL-27). --}}
+        <form method="POST" action="{{ route('course.enroll.store') }}" novalidate class="mt-6 space-y-6">
             @csrf
 
             @if ($guest)
