@@ -310,6 +310,8 @@ Feature: Enrolling
     And the name and confirm-password boxes are hidden
     And the page did not load again
     And no script was needed
+    When I type something unfinished in one mode, then fill in the other mode and press Enroll
+    Then the form is sent, and what I typed in the mode I left does not stop it
 
   # US-W4
   Scenario: ENROLL-28 - "I have an account" signs me in and enrolls me in one press (specified)
