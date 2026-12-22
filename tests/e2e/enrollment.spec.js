@@ -106,6 +106,37 @@ test.describe('Enrolling (spec)', () => {
         expect(await page.evaluate(() => window.__samePage)).toBe(true);
     });
 
+    test('ENROLL-27 something unfinished in "I\'m new" does not stop "I have an account"', async ({ page }) => {
+        await page.goto(ENROLL);
+        await page.fill('input[name="email"]', 'avigail@');
+        await page.fill('input[name="password"]', 'abc');
+        await page.locator('input[name="account_mode"][value="existing"]').check();
+        await page.fill('input[name="signin_email"]', FIXTURE.email);
+        // A wrong password on purpose: the fixture user is never enrolled. The server's
+        // own message proves the form reached it.
+        await page.fill('input[name="signin_password"]', 'not-the-password');
+        await page.locator('input[name="pledge"]').check();
+        await page.locator(ENROLL_BUTTON).click();
+
+        await expect(page.locator('[role="alert"]').first()).toBeVisible();
+        await expect(page.locator('input[name="account_mode"][value="existing"]')).toBeChecked();
+    });
+
+    test('ENROLL-27 something unfinished in "I have an account" does not stop "I\'m new"', async ({ page }) => {
+        await page.goto(ENROLL);
+        await page.locator('input[name="account_mode"][value="existing"]').check();
+        await page.fill('input[name="signin_email"]', 'avigail@');
+        await page.locator('input[name="account_mode"][value="new"]').check();
+        await page.fill('input[name="name"]', 'E2E Enrolling Student');
+        await page.fill('input[name="email"]', `e2e-enroll-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`);
+        await page.fill('input[name="password"]', 'e2e-enroll-password');
+        await page.fill('input[name="password_confirmation"]', 'e2e-enroll-password');
+        await page.locator('input[name="pledge"]').check();
+        await page.locator(ENROLL_BUTTON).click();
+
+        await expect(page).toHaveURL(MY_COURSE);
+    });
+
     test('PRIVACY-07 the notice is visible beside the form', async ({ page }) => {
         await signInAsFixture(page);
         await page.goto(ENROLL);
