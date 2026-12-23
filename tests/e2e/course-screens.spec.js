@@ -352,16 +352,26 @@ test.describe('The course screens on a computer (spec)', () => {
 test.describe('A lesson on a laptop (spec)', () => {
     test.use({ viewport: LAPTOP });
 
-    test('LESSON-08 the title, the video and the button under it fit without scrolling', async ({ page }) => {
-        for (const [path, parts] of [
-            ['/screens/lesson/sample', [['title', 'main h1'], ['video', '[data-video-slot]'], ['start button', 'main a[data-start-exercises]']]],
-            ['/screens/lesson/sample/layout-two/ended', [['title', 'main h1'], ['video', '[data-video-slot]'], ['Go to the exercises', 'a[data-go-exercises]'], ['Rewatch', 'a[data-rewatch]']]],
-        ]) {
+    test('LESSON-08 the video is as wide as the content or as tall as the window, and fits it once scrolled to', async ({ page }) => {
+        for (const path of ['/screens/lesson/sample', '/screens/lesson/sample/layout-two', '/screens/lesson/sample/layout-two/ended']) {
             await open(page, path);
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
-            for (const [what, selector] of parts) {
-                const box = await page.locator(selector).first().boundingBox();
-                expect(box.y + box.height, `${path}: the ${what} runs below the screen`).toBeLessThanOrEqual(LAPTOP.height);
+            const title = await page.locator('main h1').boundingBox();
+            expect(title.y + title.height, `${path}: the title is not in view on opening`).toBeLessThanOrEqual(LAPTOP.height);
+
+            // As wide as the page's content, unless the window's height stops it first.
+            const content = await page.locator('main [data-layout]').evaluate((el) => el.clientWidth);
+            const video = page.locator('[data-video-slot]');
+            const size = await video.boundingBox();
+            expect(size.height, `${path}: the video is taller than the window`).toBeLessThanOrEqual(LAPTOP.height);
+            expect(size.width >= content - 2 || size.height >= LAPTOP.height - 2, `${path}: the video is ${Math.round(size.width)} px wide in ${content} px of content`).toBe(true);
+
+            // Scrolled to, the whole video is in the window.
+            await video.scrollIntoViewIfNeeded();
+            await expect(video, `${path}: the whole video does not fit the window`).toBeInViewport({ ratio: 1 });
+            if (path.endsWith('ended')) {
+                await expect(page.locator('a[data-go-exercises]')).toBeInViewport({ ratio: 1 });
+                await expect(page.locator('a[data-rewatch]')).toBeInViewport({ ratio: 1 });
             }
         }
     });

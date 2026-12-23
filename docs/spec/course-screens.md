@@ -147,9 +147,10 @@ written on the old enroll page stay in the database, shown nowhere, for the firs
 One lesson is: its number and title, one line on what to do ("Watch the video or read the lesson,
 then try the exercises"), a large two-minute video, the same lesson as text under it, and its
 exercises. No unit is named. With no video set, the video slot shows an empty frame of the right
-shape. The video is as wide as the page allows, but never so tall that it and the button under it
-leave the window: its largest width follows the window's height, set once as a named size in the
-stylesheet.
+shape. The video is as wide as the page's content. Its only limit is the window's height: it is
+never taller than the window, so a student who scrolls to it sees the whole video at once. That
+limit is set once as a named size in the stylesheet. Avigail: "the video would take up most of the
+screen" [00:39:14]; David agreed the video is larger [00:38:29–00:38:42].
 
 Two layouts, so David can compare them; he chooses:
 
@@ -166,8 +167,13 @@ page's video today is a slideshow page in a frame, which tells the page nothing.
 end of a video yet, and David chooses a layout knowing this.
 
 On a laptop screen, checked at 1366 by 650 pixels (the browser area of a 1366 by 768 laptop), the
-title, the video and the button under it are in view without scrolling. The text is reached by
-scrolling: with a whole lesson as text, scrolling has a reason [00:48:33].
+title is in view on opening, and the whole video fits in the window once scrolled to. The button
+under the video in layout one may need scrolling; in layout two's end state both buttons sit on the
+video, so they are in view whenever the video is. A large video wins over the button being in view:
+Avigail called fitting the screen "less important because the movie size might change"
+(2026-12-22) and dropped the point in the meeting [00:54:37] (learngemara-7b for Avigail,
+2026-12-23). The text is reached by scrolling: with a whole lesson as text, scrolling has a reason
+[00:48:33].
 
 Exercises are of these kinds: multiple choice, a short answer, a longer answer in the student's own
 words, and in the first lesson a choice with an "Other" box and a tick box. Multiple choice shows
@@ -429,12 +435,14 @@ Feature: Course screens
     Given I have no streak
     Then the header shows no streak
 
-  Scenario: LESSON-08 - A lesson's video and button fit a laptop screen        (specified)
+  Scenario: LESSON-08 - A lesson's video is large and fits the window        (specified)
     Given a laptop-sized window, 1366 by 650 pixels
-    When I open a lesson in layout one
-    Then I see its title, the video and the button to start the exercises without scrolling
-    When I open a lesson in layout two at the end of the video
-    Then I see its title, the video and both buttons on it without scrolling
+    When I open a lesson
+    Then its title is in view without scrolling
+    And the video is as wide as the page's content, or as tall as the window allows
+    And once I scroll to the video, the whole of it is in the window
+    When I open a lesson in layout two at the end of the video and scroll to the video
+    Then both buttons on it are in the window
 
   Scenario: LESSON-09 - Layout one puts the exercises button under the video  (specified)
     Given the screens setting is on
