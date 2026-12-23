@@ -30,15 +30,13 @@ class SitePagesTest extends TestCase
     /** Every course page, each reached as someone who is allowed to see it. */
     private function responsesForEveryCoursePage(): array
     {
-        $guestPages = ['/', '/privacy', '/contact', '/accessibility'];
+        // The enroll page is a guest's page: signed in on the course means enrolled (ENROLL-33).
+        $guestPages = ['/', '/privacy', '/contact', '/accessibility', '/enroll'];
         $responses = [];
 
         foreach ($guestPages as $path) {
             $responses[$path] = $this->get(self::COURSE . $path);
         }
-
-        $responses['/enroll'] = $this->actingAs(User::factory()->create())
-            ->get(self::COURSE . '/enroll');
 
         $responses['/my-course'] = $this->actingAs(Enrollment::factory()->create()->user)
             ->get(self::COURSE . '/my-course');

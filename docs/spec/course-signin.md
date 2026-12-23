@@ -29,6 +29,9 @@ It has no welcome line and no data line.
 
 - When it opens, the cursor is in its first box and the page behind cannot be clicked or reached with
   the keyboard. A screen reader announces it by its heading.
+- After the pop-up's last control, Tab goes to the browser's own controls, such as the address bar,
+  and the next Tab comes back to the pop-up's first control. This is how the browser's dialog works
+  everywhere; the page behind is never reached.
 - Escape or the close button closes it, and the cursor goes back to "Sign in".
 - Signing in reloads the page the person was on, signed in. Opened from the enroll page, it leads to
   My course.
@@ -246,7 +249,7 @@ Feature: Signing in on the course
     When I choose "Sign in" with the keyboard
     Then a dialog named "Sign in" opens
     And the cursor is in its first box
-    And Tab stays inside the dialog
+    And Tab never reaches the page behind: it stays in the dialog or goes to the browser's own controls and back
     And the page behind cannot be clicked
     When I press Escape
     Then the dialog is closed and the cursor is on "Sign in"

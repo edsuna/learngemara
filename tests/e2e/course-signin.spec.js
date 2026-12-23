@@ -47,13 +47,28 @@ test.describe('Signing in on the course (spec)', () => {
         // The heading names it.
         expect(await dialog.evaluate((d) => document.getElementById(d.getAttribute('aria-labelledby'))?.tagName)).toMatch(/^H[1-6]$/);
 
-        // The cursor is in its first box, and Tab never leaves it.
-        const firstBox = dialog.locator('a[href], button, input').first();
-        await expect(firstBox).toBeFocused();
-        for (let i = 0; i < 15; i++) {
-            await page.keyboard.press('Tab');
-            expect(await page.evaluate(() => !!document.activeElement.closest('dialog[data-signin-dialog]'))).toBe(true);
+        // The cursor is in its first box, the email box.
+        await expect(dialog.locator('input[name="email"]')).toBeFocused();
+
+        // Tab never reaches the page behind: after the last control the browser takes the
+        // cursor to its own controls (the document body, seen from the page) and back.
+        // More than one full round, forwards and backwards.
+        const controls = await dialog.locator('a[href], button, input:not([type="hidden"])').count();
+        const where = () => page.evaluate(() => {
+            const active = document.activeElement;
+            if (active.closest('dialog[data-signin-dialog]')) return 'dialog';
+            return active === document.body ? 'browser' : 'page behind';
+        });
+        const seen = new Set();
+        for (const key of ['Tab', 'Shift+Tab']) {
+            for (let i = 0; i < controls * 2 + 2; i++) {
+                await page.keyboard.press(key);
+                const at = await where();
+                seen.add(at);
+                expect(at, `${key} press ${i + 1}`).not.toBe('page behind');
+            }
         }
+        expect(seen.has('dialog')).toBe(true);
 
         // The page behind cannot be clicked: a click on the footer does not follow it.
         await page.locator('footer a[href$="/privacy"]').click({ force: true, timeout: 2000 }).catch(() => {});

@@ -327,7 +327,8 @@ class CourseLandingTest extends TestCase
         $pages = [
             '/' => $this->get(self::COURSE . '/'),
             '/privacy' => $this->get(self::COURSE . '/privacy'),
-            '/enroll' => $this->actingAs(User::factory()->create())->get(self::COURSE . '/enroll'),
+            // A guest's page: signed in on the course means enrolled (ENROLL-33).
+            '/enroll' => $this->get(self::COURSE . '/enroll'),
             '/my-course' => $this->actingAs(Enrollment::factory()->create()->user)->get(self::COURSE . '/my-course'),
         ];
 

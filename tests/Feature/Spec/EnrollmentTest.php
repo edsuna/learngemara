@@ -379,8 +379,9 @@ class EnrollmentTest extends TestCase
         foreach (['/screens', '/screens/my-course/in-progress', '/screens/lesson/intro'] as $screen) {
             $this->get(self::COURSE . $screen)->assertOk();
         }
-        $this->get('/')->assertOk();
-        $this->get('/gemara_cases')->assertOk();
+        // The tool's address in full: a bare path is built on the last request's address.
+        $this->get(config('app.url') . '/')->assertOk();
+        $this->get(config('app.url') . '/gemara_cases')->assertOk();
         $this->get(self::SIGN_IN);
         $this->get(self::COURSE . '/password/reset');
 
