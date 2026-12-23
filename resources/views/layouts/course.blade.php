@@ -4,6 +4,12 @@
     @php
         // route() builds on the current host, so the tool link needs the tool's address put on it.
         $toolAddress = config('course.tool_url') . route('gemara_cases.create', [], false);
+        // The page a "Sign in" here comes back to.
+        $herePath = '/' . ltrim(request()->path(), '/');
+        // The sign-in pop-up, for a guest on a real course page: not on the sign-in page
+        // itself and not on the click-through (SIGNIN-21).
+        $signInPopUp = auth()->guest() && empty($sampleStudent)
+            && ! request()->routeIs('course.signin') && ! request()->routeIs('course.screens.*');
     @endphp
 
     <div data-course class="flex min-h-screen flex-col bg-paper font-body text-ink">
@@ -59,9 +65,10 @@
                             {{-- Sends nothing: nobody is signed in to the click-through. --}}
                             <x-course.button variant="outline" size="small" data-preview-sign-out>{{ __('course.sign_out') }}</x-course.button>
                         @elseif (! request()->routeIs('course.signin'))
-                            {{-- Carries this page, so signing in returns here (SIGNIN-02). Not shown on the
-                                 sign-in page itself (SIGNIN-17). --}}
-                            <x-course.button :href="route('course.signin', ['from' => '/' . ltrim(request()->path(), '/')])" variant="outline" size="small">{{ __('course.sign_in') }}</x-course.button>
+                            {{-- Opens the pop-up; without a script it is the link to the sign-in page,
+                                 carrying this page so signing in returns here (SIGNIN-02, SIGNIN-20).
+                                 Not shown on the sign-in page itself (SIGNIN-17). --}}
+                            <x-course.button :href="route('course.signin', ['from' => $herePath])" :data-signin-open="$signInPopUp" variant="outline" size="small">{{ __('course.sign_in') }}</x-course.button>
                         @endauth
                     </div>
                 </div>
@@ -125,6 +132,47 @@
                 <li><a href="{{ route('course.accessibility') }}" class="inline-flex min-h-11 items-center underline underline-offset-4">{{ __('course.accessibility_link') }}</a></li>
             </ul>
         </footer>
+
+        @if ($signInPopUp)
+            <x-course.signin-dialog :from="$herePath" />
+
+            {{-- Plain script, as the menu's. Every data-signin-open opens the pop-up instead of
+                 leaving the page; the cursor goes to its first box, and back to where it came
+                 from when it closes (SIGNIN-18). After a refusal it opens again (SIGNIN-19). --}}
+            <script>
+                (function () {
+                    var dialog = document.querySelector('[data-signin-dialog]');
+                    var opener = document.querySelector('nav [data-signin-open]');
+
+                    function open(from) {
+                        opener = from || opener;
+                        dialog.showModal();
+                        dialog.querySelector('[data-signin-first]').focus();
+                    }
+
+                    document.querySelectorAll('[data-signin-open]').forEach(function (link) {
+                        link.addEventListener('click', function (event) {
+                            event.preventDefault();
+                            open(link);
+                        });
+                    });
+
+                    dialog.querySelector('[data-dialog-close]').addEventListener('click', function () {
+                        dialog.close();
+                    });
+
+                    dialog.addEventListener('close', function () {
+                        if (opener) {
+                            opener.focus();
+                        }
+                    });
+
+                    if ('openOnLoad' in dialog.dataset) {
+                        open(null);
+                    }
+                })();
+            </script>
+        @endif
 
         {{-- The course page's list of lessons opens at the lesson the student is at, by
              scrolling its own box, never the page (MYCOURSE-08). --}}

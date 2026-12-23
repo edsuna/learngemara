@@ -7,19 +7,24 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 /**
- * The course's sign-in page (docs/spec/course-signin.md). It signs into the same
- * accounts as the tool's login page, which stays as it is on the tool's address.
- * Login and Google both honour the intended URL, so the page saved here is where
- * a person returns.
+ * Signing in on the course (docs/spec/course-signin.md): the sign-in page, the pop-up
+ * every course page carries, and Google. It signs into the same accounts as the tool's
+ * login page, which stays as it is on the tool's address. Login and Google both honour
+ * the intended URL, so the page saved here is where a person returns. The reading pages
+ * then enroll them (ENROLL-33).
  */
 class EntryController extends Controller
 {
+    /** The error bag of the sign-in form, so another form on the same page never shows its messages. */
+    public const BAG = 'signin';
+
     public function create(Request $request): View|RedirectResponse
     {
-        $this->rememberWhereToReturn($request);
+        $this->rememberWhereToReturn($request, $request->query('from'));
 
         if (Auth::check()) {
             return redirect()->intended(route('course.landing'));
@@ -28,9 +33,19 @@ class EntryController extends Controller
         return view('course.sign-in');
     }
 
+    /**
+     * From the page or the pop-up. The pop-up sends the page it sits on as "from" and says
+     * so with "via"; refused, the person goes back to that page with the pop-up open again
+     * and the message in it (SIGNIN-19).
+     */
     public function store(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
+        $from = $this->coursePath($request->input('from'));
+        if ($from !== null) {
+            redirect()->setIntendedUrl(url($from));
+        }
+
+        $validator = Validator::make($request->all(), [
             'email' => ['required', 'email'],
             'password' => ['required'],
         ], [
@@ -39,6 +54,12 @@ class EntryController extends Controller
             'password.required' => __('course.signin_password_required'),
         ]);
 
+        if ($validator->fails()) {
+            return $this->refused($request, $from, $validator->errors()->toArray());
+        }
+
+        $credentials = $request->only('email', 'password');
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             // The same message for a wrong password and an unknown email (SIGNIN-07). An
             // account made through Google has no password that works, so its owner is
@@ -46,14 +67,20 @@ class EntryController extends Controller
             $madeThroughGoogle = User::where('email', $credentials['email'])->whereNotNull('google_id')->exists();
 
             // About the pair, so it stands above both boxes (SIGNIN-07).
-            return back()
-                ->withErrors(['signin' => __($madeThroughGoogle ? 'course.signin_google_account' : 'course.signin_failed')])
-                ->onlyInput('email');
+            return $this->refused($request, $from, ['signin' => __($madeThroughGoogle ? 'course.signin_google_account' : 'course.signin_failed')]);
         }
 
         $request->session()->regenerate();
 
         return redirect()->intended(route('course.landing'));
+    }
+
+    /** Google, keeping the page to come back to (SIGNIN-16, ENROLL-36). */
+    public function google(Request $request): RedirectResponse
+    {
+        $this->rememberWhereToReturn($request, $request->query('from'));
+
+        return redirect()->to(url('auth/google'));
     }
 
     /**
@@ -74,18 +101,27 @@ class EntryController extends Controller
         return redirect()->route('course.signin');
     }
 
-    /**
-     * A page asked for in the address wins; otherwise a page already saved on this
-     * address is kept; otherwise the landing page. Only a plain path is accepted, and
-     * it is always put on the course address (SIGNIN-05).
-     */
-    private function rememberWhereToReturn(Request $request): void
+    /** Back to the pop-up's page with it open again, or back to the page. The password is never kept. */
+    private function refused(Request $request, ?string $from, array $errors): RedirectResponse
     {
-        $from = $request->query('from');
+        $fromPopUp = $request->input('via') === 'dialog';
+        $back = $fromPopUp ? redirect()->to(url($from ?? '/')) : back();
 
-        if (is_string($from) && preg_match('~^/([A-Za-z0-9_.-][A-Za-z0-9/_.-]*)?$~', $from)
-            && ! in_array($from, ['/sign-in', '/login'], true)) {
-            redirect()->setIntendedUrl(url($from));
+        return $back
+            ->withErrors($errors, self::BAG)
+            ->withInput($fromPopUp ? $request->only('email', 'remember', 'via') : $request->only('email', 'remember'));
+    }
+
+    /**
+     * A page asked for wins; otherwise a page already saved on this address is kept;
+     * otherwise the landing page (SIGNIN-05).
+     */
+    private function rememberWhereToReturn(Request $request, mixed $from): void
+    {
+        $path = $this->coursePath($from);
+
+        if ($path !== null) {
+            redirect()->setIntendedUrl(url($path));
 
             return;
         }
@@ -95,5 +131,14 @@ class EntryController extends Controller
         if (! is_string($saved) || parse_url($saved, PHP_URL_HOST) !== $request->getHost()) {
             redirect()->setIntendedUrl(route('course.landing'));
         }
+    }
+
+    /** Only a plain path is a place to return to, always on the course address (SIGNIN-05). */
+    private function coursePath(mixed $from): ?string
+    {
+        return is_string($from) && preg_match('~^/([A-Za-z0-9_.-][A-Za-z0-9/_.-]*)?$~', $from)
+            && ! in_array($from, ['/sign-in', '/login'], true)
+            ? $from
+            : null;
     }
 }

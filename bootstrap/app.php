@@ -15,7 +15,5 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // The enroll page's "I have an account" password, kept out of the session when a
-        // form comes back with a problem, like the default password fields.
-        $exceptions->dontFlash(['signin_password']);
+        //
     })->create();

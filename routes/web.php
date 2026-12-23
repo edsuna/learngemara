@@ -6,6 +6,8 @@ use App\Http\Controllers\Course\EnrollmentController;
 use App\Http\Controllers\Course\EntryController;
 use App\Http\Controllers\Course\CourseScreensController;
 use App\Http\Controllers\Course\LandingController;
+use App\Http\Controllers\Course\PasswordResetController;
+use App\Http\Middleware\EnrollWhenSignedIn;
 use App\Http\Controllers\Home;
 use App\Http\Controllers\GemaraCaseController;
 use App\Livewire\Auth\Login;
@@ -23,33 +25,46 @@ use Laravel\Socialite\Facades\Socialite;
 // The course address. This group must stay first: the tool's routes below carry no
 // domain, so they match on every host, including this one.
 Route::domain(config('course.domain'))->name('course.')->group(function () {
-    Route::get('/', LandingController::class)->name('landing');
-    // One page for a person signed in or not (ENROLL-01, ENROLL-02). Open to guests, so
-    // the form is limited against bots (ENROLL-24).
-    Route::get('enroll', [EnrollmentController::class, 'create'])->name('enroll');
+    // The pages a person reads. Signed in here means enrolled (ENROLL-33): each of these
+    // enrolls a signed-in person before it is drawn. The sign-in page, the reset screens
+    // and the click-through do not (ENROLL-34).
+    Route::middleware(EnrollWhenSignedIn::class)->group(function () {
+        Route::get('/', LandingController::class)->name('landing');
+        Route::get('enroll', [EnrollmentController::class, 'create'])->name('enroll');
+        Route::view('privacy', 'course.privacy')->name('privacy');
+        Route::view('contact', 'course.contact')->name('contact');
+        Route::view('accessibility', 'course.accessibility')->name('accessibility');
+
+        Route::middleware('auth')->group(function () {
+            Route::get('my-course', [EnrollmentController::class, 'show'])->name('my');
+        });
+    });
+
+    // Sign up. Open to guests, so the form is limited against bots (ENROLL-24).
     Route::post('enroll', [EnrollmentController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('enroll.store');
-    // Google from the enroll page carries the answers along (ENROLL-17).
-    Route::post('enroll/google', [EnrollmentController::class, 'google'])
-        ->middleware('throttle:10,1')
-        ->name('enroll.google');
-    // The course's own sign-in page (docs/spec/course-signin.md), limited like the
-    // enroll form. "login" here catches every redirect to the tool's login page that
-    // is made on this address and sends it to the course page.
+    // The course's own sign-in page and the pop-up's form (docs/spec/course-signin.md),
+    // one limit for both. "login" here catches every redirect to the tool's login page
+    // that is made on this address and sends it to the course page.
     Route::get('sign-in', [EntryController::class, 'create'])->name('signin');
     Route::post('sign-in', [EntryController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('signin.store');
+    // Google, keeping the page to come back to (SIGNIN-16, ENROLL-36).
+    Route::get('sign-in/google', [EntryController::class, 'google'])->name('signin.google');
     Route::get('login', [EntryController::class, 'fromLogin'])->name('login');
 
-    Route::middleware('auth')->group(function () {
-        Route::get('my-course', [EnrollmentController::class, 'show'])->name('my');
-    });
-
-    Route::view('privacy', 'course.privacy')->name('privacy');
-    Route::view('contact', 'course.contact')->name('contact');
-    Route::view('accessibility', 'course.accessibility')->name('accessibility');
+    // The course's reset screens (docs/spec/course-reset.md), at the paths the tool uses,
+    // so the email's link reaches them when it was asked for on this address (RESET-03).
+    Route::get('password/reset', [PasswordResetController::class, 'create'])->name('password.request');
+    Route::post('password/reset', [PasswordResetController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('password.email');
+    Route::get('password/reset/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('password/reset/{token}', [PasswordResetController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('password.update');
 
     // The course screens click-through (docs/spec/course-screens.md). Not found
     // unless the setting course.screens is on; it reads and writes no data.

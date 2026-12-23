@@ -72,14 +72,9 @@ return [
     'enroll_heading' => 'Enroll in the free Gemara course',
     'enroll_welcome' => 'Create an account to begin learning and save your progress.',
     'google_button' => 'Continue with Google',
-    'or_email' => 'or register with your email',
-    'mode_legend' => 'Your account',
-    'mode_new' => 'I\'m new',
-    'mode_existing' => 'I have an account',
-    'signed_in_line' => 'You\'re signed in.',
-    'complete_heading' => 'Complete your enrollment',
-    'complete_optional' => 'Stage of life is optional. Only the pledge is needed.',
-    'complete_submit' => 'Complete enrollment',
+    // Avigail's words in the meeting of 2026-12-22 [01:02:29].
+    'or_email' => 'or sign up with your email',
+    'have_account' => 'Already have an account?',
     'name_label' => 'Your name',
     'email_label' => 'Email',
     'password_label' => 'Password (at least 8 characters)',
@@ -97,6 +92,20 @@ return [
     'signin_failed' => 'We couldn\'t sign you in. Please check your email and password and try again.',
     'signin_google_account' => 'This account signs in with Google. Use Continue with Google, or reset your password to set one.',
     'signin_password_required' => 'Please enter your password.',
+    // The pop-up's close button, for a screen reader (SIGNIN-18).
+    'close_label' => 'Close',
+
+    // Resetting a password on the course (docs/spec/course-reset.md)
+    'reset_heading' => 'Reset your password',
+    'reset_intro' => 'Enter the email you signed up with, and we will email you a link to set a new password.',
+    'reset_send' => 'Email me a link',
+    // The same answer for every email (RESET-02).
+    'reset_sent' => 'If an account uses this email, we have sent it a link to set a new password. The link works for 60 minutes.',
+    'reset_new_heading' => 'Set a new password',
+    'reset_save' => 'Save new password',
+    'reset_done' => 'Your password has been changed.',
+    'reset_link_invalid' => 'This link has expired or was already used. Ask for a new one.',
+    'reset_ask_again' => 'Ask for a new link',
 
     'stage_label' => 'Your stage of life (optional)',
     // The codes are what is stored; only these words are shown (ENROLL-07).
@@ -121,7 +130,7 @@ return [
     'name_required' => 'Please enter your name.',
     'name_too_long' => 'Please keep your name to 255 characters.',
     'email_invalid' => 'Please enter your email address.',
-    'email_taken' => 'An account with this email already exists. Choose "I have an account" to sign in.',
+    'email_taken' => 'An account with this email already exists. Sign in instead.',
     'password_too_short' => 'Please choose a password of at least 8 characters.',
     'passwords_differ' => 'The two passwords do not match.',
 
@@ -218,9 +227,9 @@ return [
     'privacy_who' => 'David Suna runs this site and is responsible for your data. [Postal address, if required.]',
     'privacy_contact_link' => 'Reach us through our contact page.',
     'privacy_collected_heading' => 'What we collect and why',
-    'privacy_collected' => 'Your name and email, for your account. Your password, stored encrypted, if you sign up with email. Your Google account ID, if you sign in with Google. Your goal, stage of life and the date you accepted the pledge, to run the course and understand who it serves. The cases you create, to provide the tool. A cookie that keeps you signed in.',
+    'privacy_collected' => 'Your name and email, for your account. Your password, stored encrypted, if you sign up with email. Your Google account ID, if you sign in with Google. In the first lesson, your stage of life, your goal and the date you accepted the pledge, to run the course and understand who it serves. The cases you create, to provide the tool. A cookie that keeps you signed in.',
     'privacy_required_heading' => 'What is required',
-    'privacy_required' => 'An account requires your name, your email, and either a password or Google. Enrolling requires the pledge. Your goal and stage of life are optional. Without the required items you cannot create an account or enroll, but the public pages stay open to you.',
+    'privacy_required' => 'An account requires your name, your email, and either a password or Google. Finishing the first lesson requires the pledge. Your goal and stage of life are optional. Without the required items you cannot create an account or enroll, but the public pages stay open to you.',
     'privacy_recipients_heading' => 'Who receives your data',
     'privacy_recipients' => 'Our hosting provider, [name and country], stores it. Google receives what is needed for sign-in, only if you sign in with Google. YouTube may collect data when a page shows one of its videos.',
     'privacy_not_sold' => 'We do not sell your data or share it for advertising.',

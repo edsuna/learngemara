@@ -182,11 +182,15 @@ input:invalid, textarea:invalid, select:invalid {
     border-color: white;
 }
 
-/* The enroll page's two account modes and the box for Other, switched by the radio
-   buttons alone, with no script (docs/spec/enrollment.md, ENROLL-27). Hidden boxes are
-   out of the keyboard order too. */
-[data-account]:has([data-mode-existing]:checked) [data-when-new],
-[data-account]:not(:has([data-mode-existing]:checked)) [data-when-existing],
-[data-stage]:not(:has(input[name="life_stage"][value="other"]:checked)) [data-when-other] {
-    display: none;
+/* The sign-in pop-up (docs/spec/course-signin.md). On a phone it is never wider than the
+   screen, and when the screen is too short, as with the keyboard up, it scrolls inside
+   itself so its close button stays reachable (SIGNIN-22). */
+[data-signin-dialog] {
+    width: min(32rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+}
+
+[data-signin-dialog]::backdrop {
+    background-color: color-mix(in srgb, var(--color-ink) 60%, transparent);
 }
