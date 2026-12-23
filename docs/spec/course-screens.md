@@ -203,9 +203,10 @@ this order:
 
 1. Stage of life, with the same examples and "Other" box as the enroll page had, and the enroll
    page's wording. Optional.
-2. How comfortable the student is with a case in the Gemara. Built with "When you open a case in the
-   Gemara, how much of it can you follow?": Very little, Some of it, Most of it, All of it. Avigail
-   chooses the wording; it is one wording key. No answer is right.
+2. "How comfortable do you feel analyzing a case in Gemara?": Not yet, A little, Fairly, Very. No
+   answer is right. The wording stays as it was. Avigail, 2026-12-23: "You can leave it as is. We're
+   going to need to fix up this whole thing deeply in the future, so at this point just leave it as
+   is."
 3. Whether there is a sugya the student is particularly interested in. Optional. The box holds an
    example, "For example: Moed Katan, daf bet, amud alef", which goes away when the student types
    [00:41:43–00:45:53].
@@ -414,7 +415,7 @@ Feature: Course screens
     When I go through the first lesson's exercises
     Then there are five, one per screen, in this order
     And the first asks my stage of life, with its examples and an "Other" box, which I may leave empty
-    And the second asks how much of a case in the Gemara I can follow, and no answer is marked right or wrong
+    And the second asks how comfortable I feel analyzing a case in Gemara, and no answer is marked right or wrong
     And the third asks whether there is a sugya I am particularly interested in, which I may leave empty
     And the fourth asks what I would like to get out of the course, which I may leave empty, with a note that it will be shown to me again at the end
     And the fifth is the pledge, as a tick box

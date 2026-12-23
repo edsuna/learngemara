@@ -850,11 +850,11 @@ class CourseScreensTest extends TestCase
         $this->assertStringNotContainsString('data-stage', $stage);
         $this->assertStringNotContainsString('data-when-other', $stage);
 
-        // 2. Comfort: how much of a case I can follow; no answer is right or wrong.
+        // 2. Comfort, its wording as it was (Avigail, 2026-12-23); no answer is right or wrong.
         $second = $this->main($this->screen('/screens/lesson/intro/exercise/2'));
         $this->assertStringContainsString($step(2), $second);
-        $this->assertSame('When you open a case in the Gemara, how much of it can you follow?', __('course.intro_comfort_question'));
-        $this->assertSame(['Very little', 'Some of it', 'Most of it', 'All of it'], __('course.intro_comfort_options'));
+        $this->assertSame('How comfortable do you feel analyzing a case in Gemara?', __('course.intro_comfort_question'));
+        $this->assertSame(['Not yet', 'A little', 'Fairly', 'Very'], __('course.intro_comfort_options'));
         $this->assertStringContainsString(e(__('course.intro_comfort_question')), $second);
         $this->assertStringNotContainsString('data-verdict', $second);
 
