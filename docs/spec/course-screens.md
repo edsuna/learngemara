@@ -184,7 +184,8 @@ before. Each exercise is listed with a mark and a word, and no mark relies on co
 
 A written answer is not graded: whether answers are checked automatically is David's open question
 [00:54:44]. So "Answered" must never read as "Correct": its mark has another shape and its word is
-another word. The example answer is not shown in the color of a correct answer, so it does not read
+another word. My answer and the example answer sit side by side on a computer, one under the other
+on a phone, as before. The example answer is not shown in the color of a correct answer, so it does not read
 as "you were right", and the student's answer does not look like a box to type in. "Lesson
 complete!" ends the review, with a check mark.
 
@@ -402,6 +403,7 @@ Feature: Course screens
     And a right multiple-choice answer shows a check mark and "Correct"
     And a wrong one shows a cross, "Not quite" and the right option
     And a written answer shows "Answered" with a mark that is not a check mark, then my answer and an example answer
+    And my answer and the example answer sit side by side, one under the other on a phone
     And "Answered" and "Correct" can be told apart without color
     And the example answer is not in the color of a correct answer
     And my answer does not look like a box I can type in

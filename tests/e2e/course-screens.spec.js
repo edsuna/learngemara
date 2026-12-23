@@ -220,6 +220,14 @@ test.describe('The course screens on a phone (spec)', () => {
         expect(text.y).toBeGreaterThanOrEqual(slot.y + slot.height - 1);
     });
 
+    test('LESSON-05 on a phone my answer sits above the model answer', async ({ page }) => {
+        await open(page, '/screens/lesson/sample/feedback');
+        const item = page.locator('[data-feedback-item][data-result="answered"]').first();
+        const mine = await item.locator('[data-your-answer]').boundingBox();
+        const model = await item.locator('[data-model-answer]').boundingBox();
+        expect(model.y).toBeGreaterThanOrEqual(mine.y + mine.height - 1);
+    });
+
     test('MYCOURSE-08 on a phone the lesson box and the page do not fight', async ({ page }) => {
         await open(page, '/screens/my-course/in-progress');
         const box = page.locator('[data-lessons]');
@@ -291,6 +299,15 @@ test.describe('The course screens on a computer (spec)', () => {
         const watched = await page.locator('[data-lesson-state="watched"]').first().boundingBox();
         const later = await page.locator('[data-lesson-state="later"]').first().boundingBox();
         expect(watched.height, 'a watched lesson is not shorter than a later one').toBeLessThan(later.height);
+    });
+
+    test('LESSON-05 on a computer my answer and the model answer sit side by side', async ({ page }) => {
+        await open(page, '/screens/lesson/sample/feedback');
+        const item = page.locator('[data-feedback-item][data-result="answered"]').first();
+        const mine = await item.locator('[data-your-answer]').boundingBox();
+        const model = await item.locator('[data-model-answer]').boundingBox();
+        expect(model.y).toBeLessThan(mine.y + mine.height);
+        expect(Math.abs(model.x - mine.x)).toBeGreaterThan(mine.width / 2);
     });
 
     test('LESSON-05 the example answer is not in a correct color, and my answer is no box to type in', async ({ page }) => {
