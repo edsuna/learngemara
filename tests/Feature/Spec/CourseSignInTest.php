@@ -9,11 +9,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
-use Livewire\Livewire;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -25,7 +23,9 @@ use Tests\TestCase;
  *
  * Requests name the course address, because that is what selects the course
  * routes. Copy comes from lang keys. Google is faked in every test here: these
- * tests do not prove the real Google sign-in works.
+ * tests do not prove the real Google sign-in works. The pop-up's opening,
+ * focus and phone layout live in the browser suite (SIGNIN-18, SIGNIN-20,
+ * SIGNIN-22); here are its contents and what the server sends back to it.
  */
 class CourseSignInTest extends TestCase
 {
@@ -80,6 +80,18 @@ class CourseSignInTest extends TestCase
         return html_entity_decode($this->part('~<a[^>]*href="([^"]*/sign-in[^"]*)"~', $nav, "Sign in link on $page"));
     }
 
+    /** The sign-in pop-up on a page, or null when the page has none. */
+    private function dialog(string $html): ?string
+    {
+        return preg_match('~<dialog[^>]*data-signin-dialog.*?</dialog>~s', $html, $m) ? $m[0] : null;
+    }
+
+    /** Signing in from the pop-up on a page: the form carries the page and says it came from the pop-up. */
+    private function signInFromPopUp(string $page, array $form = []): \Illuminate\Testing\TestResponse
+    {
+        return $this->signIn(array_merge(['from' => $page, 'via' => 'dialog'], $form));
+    }
+
     private function assertCourseSignInPage(string $html): void
     {
         $h1 = $this->part('~<h1[^>]*>(.*?)</h1>~s', $html, 'heading');
@@ -98,7 +110,7 @@ class CourseSignInTest extends TestCase
         foreach (['email', 'password', 'remember'] as $box) {
             $this->assertMatchesRegularExpression('~<input[^>]*\bname="' . $box . '"~', $main, "no $box box");
         }
-        $this->assertStringContainsString('href="' . self::COURSE . '/auth/google"', $main);
+        $this->assertStringContainsString('href="' . self::COURSE . '/sign-in/google"', $main);
         $this->assertStringContainsString(e(__('course.google_button')), $main);
         $this->assertStringContainsString(e(__('course.signin_welcome')), $main);
         $this->assertMatchesRegularExpression('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/enroll"[^>]*>\s*' . preg_quote(e(__('course.enroll_for_free')), '~') . '~', $main, 'no "Enroll for free" link');
@@ -111,19 +123,25 @@ class CourseSignInTest extends TestCase
         $this->assertStringContainsString('data-button', $submit);
     }
 
-    /** SIGNIN-02 - Signing in from the top bar returns to that page. */
+    /** SIGNIN-02 - Signing in from the top bar opens the pop-up, which returns to that page. */
     #[Test]
     public function signing_in_from_the_top_bar_returns_to_that_page(): void
     {
         $this->person();
 
-        foreach (['/privacy', '/enroll', '/'] as $page) {
-            $link = $this->headerSignInLink($page);
-            $this->assertStringStartsWith(self::SIGN_IN, $link, "the top bar on $page does not lead to the course sign-in page");
+        foreach (['/privacy', '/'] as $page) {
+            $html = $this->get(self::COURSE . $page)->assertOk()->getContent();
+            $nav = $this->part('~<nav.*?</nav>~s', $html, "top bar on $page");
+            $this->assertMatchesRegularExpression('~<a[^>]*data-signin-open[^>]*>~', $nav, "Sign in on $page does not open the pop-up");
 
-            $this->assertCourseSignInPage($this->get($link)->assertOk()->getContent());
+            $dialog = $this->dialog($html);
+            $this->assertNotNull($dialog, "no sign-in pop-up on $page");
+            $this->assertMatchesRegularExpression('~<form[^>]*action="' . preg_quote(self::SIGN_IN, '~') . '"~', $dialog);
+            $this->assertMatchesRegularExpression('~<input[^>]*name="from"[^>]*value="' . preg_quote($page, '~') . '"~', $dialog, "the pop-up on $page does not carry the page");
+
             // The landing page's address is the course address itself, without a slash.
-            $this->signIn()->assertRedirect(self::COURSE . ($page === '/' ? '' : $page));
+            $this->signInFromPopUp($page)->assertRedirect(self::COURSE . ($page === '/' ? '' : $page));
+            $this->assertAuthenticated();
 
             $this->post(self::COURSE . '/logout');
         }
@@ -162,6 +180,10 @@ class CourseSignInTest extends TestCase
 
         $this->get(self::SIGN_IN . '?from=' . urlencode($from))->assertOk();
         $this->signIn()->assertRedirect(self::COURSE);
+        $this->post(self::COURSE . '/logout');
+
+        // The pop-up's own field is checked the same way.
+        $this->signInFromPopUp($from)->assertRedirect(self::COURSE);
     }
 
     public static function foreignReturns(): array
@@ -299,42 +321,33 @@ class CourseSignInTest extends TestCase
     {
         $this->person();
 
-        for ($i = 0; $i < 10; $i++) {
+        // Half from the pop-up and half from the page: one limit for both.
+        for ($i = 0; $i < 5; $i++) {
             $this->signIn(['password' => 'not-the-password'])->assertRedirect();
+            $this->signInFromPopUp('/privacy', ['password' => 'not-the-password'])->assertRedirect();
         }
 
+        $this->signInFromPopUp('/privacy')->assertStatus(429);
         $this->signIn()->assertStatus(429);
         $this->assertGuest();
     }
 
-    /** SIGNIN-12 - A forgotten password leads back to the course. */
+    /** SIGNIN-12 - A forgotten password leads to the course's reset screen, from the page and the pop-up. */
     #[Test]
-    public function a_forgotten_password_leads_back_to_the_course(): void
+    public function a_forgotten_password_leads_to_the_course_reset_screen(): void
     {
-        $user = $this->person();
+        $page = $this->part('~<main.*</main>~s', $this->get(self::SIGN_IN)->assertOk()->getContent(), 'main');
+        $popUp = $this->dialog($this->get(self::COURSE . '/privacy')->assertOk()->getContent());
+        $this->assertNotNull($popUp, 'no sign-in pop-up');
 
-        $this->get(self::SIGN_IN)->assertOk()->assertSee('href="' . self::COURSE . '/password/reset"', false);
-        $this->get(self::COURSE . '/password/reset')->assertOk();
+        foreach (['the sign-in page' => $page, 'the pop-up' => $popUp] as $where => $html) {
+            $this->assertStringContainsString('href="' . self::COURSE . '/password/reset"', $html, "no forgotten-password link in $where");
+        }
 
-        $token = Str::random(16);
-        DB::table('password_reset_tokens')->insert([
-            'email' => $user->email,
-            'token' => Hash::make($token),
-            'created_at' => Carbon::now(),
-        ]);
-
-        // The reset page builds its next address on the address it was opened on.
-        URL::forceRootUrl(self::COURSE);
-        Livewire::test('auth.passwords.reset', ['token' => $token])
-            ->set('email', $user->email)
-            ->set('password', 'a-new-password')
-            ->set('passwordConfirmation', 'a-new-password')
-            ->call('resetPassword')
-            ->assertRedirect(self::COURSE);
-        URL::forceRootUrl(null);
-
-        $this->assertAuthenticatedAs($user);
-        $this->get(self::COURSE . '/')->assertOk()->assertSee('data-course', false);
+        $reset = $this->get(self::COURSE . '/password/reset')->assertOk()->getContent();
+        $this->assertStringContainsString('data-course', $reset, 'the reset screen is not in the course look');
+        $h1 = $this->part('~<h1[^>]*>(.*?)</h1>~s', $reset, 'heading');
+        $this->assertSame(__('course.reset_heading'), trim(strip_tags($h1)));
     }
 
     /** SIGNIN-13 - The tool's login page is unchanged. */
@@ -347,11 +360,12 @@ class CourseSignInTest extends TestCase
             ->assertDontSee('data-course', false);
     }
 
-    /** SIGNIN-14 - The sign-in page is ready for a second language. */
+    /** SIGNIN-14 - The sign-in page and pop-up are ready for a second language. */
     #[Test]
-    public function the_sign_in_template_is_ready_for_a_second_language(): void
+    #[DataProvider('signInTemplates')]
+    public function the_sign_in_templates_are_ready_for_a_second_language(string $file): void
     {
-        $template = File::get(resource_path('views/course/sign-in.blade.php'));
+        $template = File::get(resource_path($file));
 
         $text = preg_replace([
             '~\{\{.*?\}\}|\{!!.*?!!\}~s',
@@ -369,26 +383,44 @@ class CourseSignInTest extends TestCase
             $this->assertDoesNotMatchRegularExpression($sided, $bare, "left or right class $class");
         }
 
-        $html = $this->get(self::SIGN_IN)->assertOk()->getContent();
-        foreach (['email', 'password'] as $box) {
-            $tag = $this->part('~<input[^>]*\bname="' . $box . '"[^>]*>~', $html, "$box box");
-            $this->assertStringContainsString('dir="ltr"', $tag, "the $box box is not left-to-right");
+        $page = $this->get(self::SIGN_IN)->assertOk()->getContent();
+        $popUp = $this->dialog($this->get(self::COURSE . '/privacy')->assertOk()->getContent()) ?? '';
+        foreach (['the page' => $page, 'the pop-up' => $popUp] as $where => $html) {
+            foreach (['email', 'password'] as $box) {
+                $tag = $this->part('~<input[^>]*\bname="' . $box . '"[^>]*>~', $html, "$box box in $where");
+                $this->assertStringContainsString('dir="ltr"', $tag, "the $box box in $where is not left-to-right");
+            }
         }
     }
 
-    /** SIGNIN-16 - A new person through Google gets an account and the page they were heading for, not an enrollment. */
+    public static function signInTemplates(): array
+    {
+        return [
+            'the page' => ['views/course/sign-in.blade.php'],
+            'the shared form' => ['views/components/course/signin-form.blade.php'],
+            'the pop-up' => ['views/components/course/signin-dialog.blade.php'],
+        ];
+    }
+
+    /** SIGNIN-16 - A new person through Google from the pop-up gets an account and an enrollment, on the page they were on. */
     #[Test]
-    public function a_new_person_through_google_gets_an_account_not_an_enrollment(): void
+    public function a_new_person_through_google_gets_an_account_and_an_enrollment(): void
     {
         $this->fakeGoogle('newcomer@example.test', 'google-newcomer');
 
-        $this->get(self::SIGN_IN . '?from=' . urlencode('/privacy'))->assertOk();
+        $popUp = $this->dialog($this->get(self::COURSE . '/privacy')->assertOk()->getContent());
+        $this->assertNotNull($popUp, 'no sign-in pop-up');
+        $google = html_entity_decode($this->part('~<a[^>]*href="([^"]*/sign-in/google[^"]*)"~', $popUp, 'Google in the pop-up'));
+        $this->assertSame(self::COURSE . '/sign-in/google?from=%2Fprivacy', $google);
+
+        $this->get($google)->assertRedirect(self::COURSE . '/auth/google');
         $this->get(self::COURSE . '/auth/callback')->assertRedirect(self::COURSE . '/privacy');
+        $this->get(self::COURSE . '/privacy')->assertOk();
 
         $user = User::where('email', 'newcomer@example.test')->first();
         $this->assertNotNull($user, 'no account was made');
         $this->assertAuthenticatedAs($user);
-        $this->assertNull($user->enrollment, 'the person was enrolled');
+        $this->assertNotNull($user->fresh()->enrollment, 'the person was not enrolled');
     }
 
     /** SIGNIN-17 - No Sign in button in the top bar on the sign-in page. */
@@ -400,5 +432,60 @@ class CourseSignInTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('~href="[^"]*/sign-in~', $nav, 'the top bar offers Sign in on the sign-in page');
 
         $this->assertStringStartsWith(self::SIGN_IN, $this->headerSignInLink('/privacy'));
+    }
+
+    /** SIGNIN-19 - A wrong password keeps me in the pop-up: the page comes back with it open and the message in it. */
+    #[Test]
+    public function a_wrong_password_keeps_me_in_the_pop_up(): void
+    {
+        $this->person();
+
+        $this->signInFromPopUp('/privacy', ['password' => 'not-the-password'])->assertRedirect(self::COURSE . '/privacy');
+        $this->assertGuest();
+
+        $html = $this->get(self::COURSE . '/privacy')->assertOk()->getContent();
+        $popUp = $this->dialog($html);
+        $this->assertNotNull($popUp, 'no sign-in pop-up');
+        $this->assertMatchesRegularExpression('~<dialog[^>]*data-open-on-load~', $popUp, 'the pop-up is not opened again');
+        $this->assertStringContainsString(e(__('course.signin_failed')), $popUp, 'the message is not in the pop-up');
+        $main = $this->part('~<main.*</main>~s', $html, 'main');
+        $this->assertStringNotContainsString(e(__('course.signin_failed')), $main, 'the message shows on the page behind');
+
+        $email = $this->part('~<input[^>]*\bname="email"[^>]*>~', $popUp, 'email box in the pop-up');
+        $this->assertStringContainsString('value="student@example.test"', $email, 'the email was not kept');
+        $this->assertStringContainsString('autofocus', $email, 'the cursor is not put in the email box');
+        $this->assertDoesNotMatchRegularExpression('~<input[^>]*name="password"[^>]*value="[^"]+"~', $popUp, 'the password box is not empty');
+
+        // An empty password: the pop-up is open again, with that message.
+        $this->signInFromPopUp('/privacy', ['password' => ''])->assertRedirect(self::COURSE . '/privacy');
+        $popUp = $this->dialog($this->get(self::COURSE . '/privacy')->assertOk()->getContent());
+        $this->assertMatchesRegularExpression('~<dialog[^>]*data-open-on-load~', $popUp);
+        $this->assertStringContainsString(e(__('course.signin_password_required')), $popUp);
+
+        // A page opened afterwards does not open the pop-up by itself.
+        $this->assertDoesNotMatchRegularExpression('~data-open-on-load~', $this->get(self::COURSE . '/contact')->getContent());
+    }
+
+    /** SIGNIN-21 - No pop-up on the sign-in page, for someone signed in, or on the click-through; its top bar is unchanged. */
+    #[Test]
+    public function where_the_pop_up_is_not(): void
+    {
+        $this->assertNull($this->dialog($this->get(self::SIGN_IN)->assertOk()->getContent()), 'a pop-up on the sign-in page');
+
+        config()->set('course.screens', true);
+        foreach (['/screens', '/screens/my-course/in-progress', '/screens/lesson/intro'] as $screen) {
+            $html = $this->get(self::COURSE . $screen)->assertOk()->getContent();
+            $this->assertNull($this->dialog($html), "a pop-up on $screen");
+            $this->assertDoesNotMatchRegularExpression('~data-signin-open~', $html, "Sign in opens a pop-up on $screen");
+        }
+        $nav = $this->part('~<nav.*?</nav>~s', $this->get(self::COURSE . '/screens/my-course/in-progress')->getContent(), 'click-through top bar');
+        $this->assertStringContainsString('data-preview-student', $nav, 'the sample name is gone');
+        $this->assertStringContainsString('data-preview-my-course', $nav, 'My course is gone');
+        $this->assertMatchesRegularExpression('~<button[^>]*data-preview-sign-out~', $nav, 'the Sign out that sends nothing is gone');
+
+        $this->actingAs($this->person());
+        foreach (['/', '/privacy', '/my-course'] as $page) {
+            $this->assertNull($this->dialog($this->get(self::COURSE . $page)->assertOk()->getContent()), "a pop-up on $page for someone signed in");
+        }
     }
 }

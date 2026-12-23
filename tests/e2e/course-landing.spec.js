@@ -109,15 +109,14 @@ test.describe('Course landing page (spec)', () => {
 
     test('COURSE-09 and COURSE-12 signing in from the course returns to the course, then signing out', async ({ page }) => {
         await page.goto(COURSE + '/');
+        // Sign in opens the course's sign-in pop-up (docs/spec/course-signin.md).
         await page.locator('nav a[href*="/sign-in"]').click();
-        // The course's own sign-in page (docs/spec/course-signin.md).
-        await expect(page).toHaveURL(new RegExp('^' + COURSE + '/sign-in'));
-        // Filling before Livewire has hydrated gets the fields wiped.
-        await page.waitForLoadState('networkidle');
+        const dialog = page.locator('dialog[data-signin-dialog]');
+        await expect(dialog).toBeVisible();
 
-        await page.fill('input[type="email"]', FIXTURE.email);
-        await page.fill('input[type="password"]', FIXTURE.password);
-        await page.locator('button[type="submit"]').first().click();
+        await dialog.locator('input[type="email"]').fill(FIXTURE.email);
+        await dialog.locator('input[type="password"]').fill(FIXTURE.password);
+        await dialog.locator('button[type="submit"]').click();
 
         await expect(page).toHaveURL(COURSE + '/');
         await expect(page.locator('nav')).toContainText('E2E Fixture User');
@@ -204,8 +203,7 @@ test.describe('Course landing page (spec)', () => {
     });
 
     test('COURSE-18 one named color changes every course page', async ({ page }) => {
-        // My course is reachable only by enrolling. PHPUnit covers its template.
-        const pages = ['/', '/privacy', '/contact', '/accessibility'];
+        const pages = ['/', '/privacy', '/contact', '/accessibility', '/enroll'];
         const repaint = () => page.evaluate(() => document.documentElement.style.setProperty('--color-paper', 'rgb(1, 2, 3)'));
 
         for (const path of pages) {
@@ -214,14 +212,14 @@ test.describe('Course landing page (spec)', () => {
             expect(await styleOf(page.locator('[data-course]'), 'backgroundColor')).toBe('rgb(1, 2, 3)');
         }
 
+        // Signed in on the course means enrolled (ENROLL-33), so My course is reachable now.
         await page.goto(COURSE + '/sign-in');
-        await page.waitForLoadState('networkidle');
-        await page.fill('input[type="email"]', FIXTURE.email);
-        await page.fill('input[type="password"]', FIXTURE.password);
-        await page.locator('button[type="submit"]').first().click();
+        await page.fill('main input[type="email"]', FIXTURE.email);
+        await page.fill('main input[type="password"]', FIXTURE.password);
+        await page.locator('main button[type="submit"]').click();
         await expect(page).toHaveURL(COURSE + '/');
 
-        await page.goto(COURSE + '/enroll');
+        await page.goto(COURSE + '/my-course');
         await repaint();
         expect(await styleOf(page.locator('[data-course]'), 'backgroundColor')).toBe('rgb(1, 2, 3)');
     });
@@ -276,18 +274,20 @@ test.describe('Course landing page (spec)', () => {
         await isPill(page.locator('[data-closing] a[href$="/enroll"]'));
         await isPill(page.locator('nav a[href*="/sign-in"]'));
 
+        await page.goto(COURSE + '/enroll');
+        await isPill(page.locator('main button[type="submit"]'));
+
         await page.locator('nav a[href*="/sign-in"]').click();
-        await page.waitForLoadState('networkidle');
-        await page.fill('input[type="email"]', FIXTURE.email);
-        await page.fill('input[type="password"]', FIXTURE.password);
-        await page.locator('button[type="submit"]').first().click();
-        await expect(page).toHaveURL(COURSE + '/');
+        const dialog = page.locator('dialog[data-signin-dialog]');
+        await isPill(dialog.locator('button[type="submit"]'));
+        await dialog.locator('input[type="email"]').fill(FIXTURE.email);
+        await dialog.locator('input[type="password"]').fill(FIXTURE.password);
+        await dialog.locator('button[type="submit"]').click();
+        await expect(page).toHaveURL(COURSE + '/my-course');
         // The address changes before the stylesheet loads; measure the page as it is shown.
         await page.waitForLoadState('load');
 
         await isPill(page.locator('nav form[action$="/logout"] button'));
-        await page.goto(COURSE + '/enroll');
-        await isPill(page.locator('main button[type="submit"]'));
     });
 });
 

@@ -310,14 +310,14 @@ class CourseLandingTest extends TestCase
             ->assertDontSee('href="' . self::COURSE . '/enroll"', false);
     }
 
-    /** COURSE-13 - Someone signed in but not enrolled is still offered Enroll. */
+    /** COURSE-13 - Signed in on the course address means enrolled (ENROLL-33), so Enroll is replaced at once. */
     #[Test]
-    public function someone_not_enrolled_is_still_offered_enroll(): void
+    public function someone_signed_in_is_enrolled_and_offered_my_course(): void
     {
         $this->actingAs(User::factory()->create())
             ->get(self::COURSE . '/')
-            ->assertSee('href="' . self::COURSE . '/enroll"', false)
-            ->assertDontSee(__('course.go_to_my_course'));
+            ->assertSee(__('course.go_to_my_course'))
+            ->assertDontSee('href="' . self::COURSE . '/enroll"', false);
     }
 
     /** COURSE-16 - Every course page ends with a footer naming the site. */
@@ -457,13 +457,16 @@ class CourseLandingTest extends TestCase
     public function every_button_is_drawn_by_the_shared_button(): void
     {
         $landing = $this->landing();
-        $intake = $this->actingAs(User::factory()->create())->get(self::COURSE . '/enroll')->assertOk()->getContent();
+        $enroll = $this->get(self::COURSE . '/enroll')->assertOk()->getContent();
+        $signedIn = $this->actingAs(User::factory()->create())->get(self::COURSE . '/privacy')->assertOk()->getContent();
+        preg_match('~<dialog[^>]*data-signin-dialog.*?</dialog>~s', $landing, $dialog);
 
         $buttons = [
             'Enroll on the landing page' => $this->part('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/enroll"[^>]*>~', $landing, 'Enroll link'),
             'Sign in' => $this->part('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/sign-in[^"]*"[^>]*>~', $landing, 'Sign in link'),
-            'Sign out' => $this->part('~<form[^>]*/logout"[^>]*>.*?<button[^>]*>~s', $intake, 'Sign out button'),
-            'the intake submit' => $this->part('~<main.*<button[^>]*type="submit"[^>]*>~s', $intake, 'intake submit button'),
+            'Sign out' => $this->part('~<form[^>]*/logout"[^>]*>.*?<button[^>]*>~s', $signedIn, 'Sign out button'),
+            'the enroll submit' => $this->part('~<main.*<button[^>]*type="submit"[^>]*>~s', $enroll, 'enroll submit button'),
+            'the pop-up\'s Sign in' => $this->part('~<button[^>]*type="submit"[^>]*>~', $dialog[0] ?? '', 'pop-up submit button'),
         ];
 
         foreach ($buttons as $what => $tag) {
@@ -491,8 +494,9 @@ class CourseLandingTest extends TestCase
             'enroll_heading', 'enroll_welcome', 'stage_label', 'stage_options', 'stage_other_label',
             'pledge_label', 'pledge_required_mark', 'intake_submit',
             'name_label', 'email_label', 'password_label', 'password_confirmation_label',
-            'google_button', 'or_email', 'mode_legend', 'mode_new', 'mode_existing',
-            'signed_in_line', 'complete_heading', 'complete_optional', 'complete_submit',
+            'google_button', 'or_email', 'have_account', 'close_label',
+            'reset_heading', 'reset_intro', 'reset_send', 'reset_sent', 'reset_new_heading', 'reset_save',
+            'reset_done', 'reset_link_invalid', 'reset_ask_again',
             'data_line', 'register_notice', 'notice_link',
             'signin_heading', 'signin_welcome', 'signin_password_label', 'remember_label', 'forgot_password',
             'no_account', 'enroll_for_free', 'signin_failed', 'signin_google_account', 'signin_password_required',

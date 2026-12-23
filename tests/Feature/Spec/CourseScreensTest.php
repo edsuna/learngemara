@@ -396,15 +396,13 @@ class CourseScreensTest extends TestCase
         $this->assertStringContainsString('aria-current="page"', $this->part($link, $nav, 'My course link'));
     }
 
-    /** MYCOURSE-07 - Not enrolled, or not signed in: no My course in the top bar. */
+    /** MYCOURSE-07 - Not signed in: no My course in the top bar. Signed in on the course means enrolled (ENROLL-33). */
     #[Test]
     public function no_my_course_in_the_top_bar_unless_enrolled(): void
     {
-        $nav = fn () => $this->part('~<nav.*?</nav>~s', $this->screen('/'), 'top bar');
+        $nav = $this->part('~<nav.*?</nav>~s', $this->screen('/'), 'top bar');
 
-        $this->assertStringNotContainsString('href="' . self::MY_COURSE . '"', $nav());
-        $this->actingAs(User::factory()->create());
-        $this->assertStringNotContainsString('href="' . self::MY_COURSE . '"', $nav());
+        $this->assertStringNotContainsString('href="' . self::MY_COURSE . '"', $nav);
     }
 
     /** MYCOURSE-03 - The 25 sample lessons in order, no unit named; watched lessons are title-only with Review and an exercises button; later lessons cannot be opened. */

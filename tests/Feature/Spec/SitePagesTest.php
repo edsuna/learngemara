@@ -96,6 +96,12 @@ class SitePagesTest extends TestCase
         $this->assertStringContainsString(e(__('course.privacy_collected')), $main);
         $this->assertStringContainsString(e(__('course.privacy_required')), $main);
 
+        // Stage of life, the goal and the pledge are asked in the first lesson, and the
+        // pledge is needed to finish it, not to enroll (2026-12-23).
+        $this->assertMatchesRegularExpression('~In the first lesson, your stage of life, your goal and the date you accepted the pledge~', __('course.privacy_collected'));
+        $this->assertStringContainsString('Finishing the first lesson requires the pledge.', __('course.privacy_required'));
+        $this->assertStringNotContainsString('Enrolling requires the pledge', __('course.privacy_required'));
+
         // The enroll page no longer asks anyone's age, so the policy does not list it.
         $this->assertDoesNotMatchRegularExpression('~\bage\b~i', __('course.privacy_collected') . ' ' . __('course.privacy_required'));
     }
@@ -152,23 +158,19 @@ class SitePagesTest extends TestCase
         $this->assertFooterLinksTo('/privacy', __('course.privacy_link'));
     }
 
-    /** PRIVACY-07 - The enroll page carries one line about data, for a guest and for someone signed in. */
+    /** PRIVACY-07 - The enroll page carries one line about data; the sign-in pop-up carries none. */
     #[Test]
     public function the_enroll_page_carries_one_line_about_data(): void
     {
-        foreach ([null, User::factory()->create()] as $who) {
-            if ($who) {
-                $this->actingAs($who);
-            }
-            $html = $this->get(self::COURSE . '/enroll')->assertOk()->getContent();
-            preg_match('~<main.*?</main>~s', $html, $main);
+        $html = $this->get(self::COURSE . '/enroll')->assertOk()->getContent();
+        preg_match('~<main.*?</main>~s', $html, $main);
 
-            $line = '~<p[^>]*>\s*' . preg_quote(e(__('course.data_line')), '~') . '\s*<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/privacy"[^>]*>\s*' . preg_quote(e(__('course.notice_link')), '~') . '\s*</a>\s*</p>~';
-            $this->assertMatchesRegularExpression($line, $main[0], 'the data line with its link is not one paragraph');
-            // Each answer is marked required or optional beside it (ENROLL-32).
-            $this->assertStringContainsString(e(__('course.pledge_required_mark')), $main[0]);
-            $this->assertStringContainsString(e(__('course.stage_label')), $main[0]);
-        }
+        $line = '~<p[^>]*>\s*' . preg_quote(e(__('course.data_line')), '~') . '\s*<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/privacy"[^>]*>\s*' . preg_quote(e(__('course.notice_link')), '~') . '\s*</a>\s*</p>~';
+        $this->assertMatchesRegularExpression($line, $main[0], 'the data line with its link is not one paragraph');
+
+        $this->assertMatchesRegularExpression('~<dialog[^>]*data-signin-dialog.*?</dialog>~s', $html, 'no sign-in pop-up on the enroll page');
+        preg_match('~<dialog[^>]*data-signin-dialog.*?</dialog>~s', $html, $dialog);
+        $this->assertStringNotContainsString(e(__('course.data_line')), $dialog[0], 'the pop-up carries the data line');
     }
 
     /** PRIVACY-08 - The register page carries a notice, from the course and from the tool. */

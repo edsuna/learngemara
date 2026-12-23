@@ -346,7 +346,7 @@ Feature: Course screens
     Given I am enrolled and signed in
     When I open any course page
     Then the top bar has a link to My course
-    Given I am signed in and not enrolled, or not signed in
+    Given I am not signed in
     Then the top bar has no link to My course
 
   Scenario: MYCOURSE-08 - The lesson list scrolls and opens where I am         (specified)
