@@ -177,17 +177,17 @@ class CourseScreensTest extends TestCase
         foreach (self::CLICK_THROUGH as $path) {
             $nav = $this->part('~<nav.*?</nav>~s', $this->screen($path), "top bar on $path");
 
-            $student = $this->part('~<[^>]*data-sample-student[^>]*>.*?</span>\s*</span>~s', $nav, "sample name on $path");
+            $student = $this->part('~<[^>]*data-preview-student[^>]*>.*?</span>\s*</span>~s', $nav, "sample name on $path");
             $this->assertStringContainsString(e(__('course_sample.student_name')), $student, $path);
-            $tag = $this->part('~<[^>]*data-sample-tag[^>]*>.*?</[a-z]+>~s', $student, "sample mark on the name on $path");
+            $tag = $this->part('~<[^>]*data-preview-tag[^>]*>.*?</[a-z]+>~s', $student, "sample mark on the name on $path");
             $this->assertSame(__('course.sample_mark'), $this->readable($tag));
 
             // My course opens the click-through's course page, never the real one.
-            $this->assertSame(self::COURSE . '/screens/my-course/in-progress', $this->hrefOf('data-sample-my-course', $nav), "My course on $path");
+            $this->assertSame(self::COURSE . '/screens/my-course/in-progress', $this->hrefOf('data-preview-my-course', $nav), "My course on $path");
             $this->assertStringNotContainsString('href="' . self::MY_COURSE . '"', $nav);
 
             // Sign out sends nothing.
-            $out = $this->part('~<button[^>]*data-sample-sign-out[^>]*>.*?</button>~s', $nav, "Sign out on $path");
+            $out = $this->part('~<button[^>]*data-preview-sign-out[^>]*>.*?</button>~s', $nav, "Sign out on $path");
             $this->assertStringContainsString('type="button"', $out);
             $this->assertSame(__('course.sign_out'), $this->readable($out));
             $this->assertStringNotContainsString('/logout"', $nav);
@@ -196,7 +196,7 @@ class CourseScreensTest extends TestCase
         }
 
         // The list itself is not a student screen.
-        $this->assertStringNotContainsString('data-sample-student', $this->screen('/screens'));
+        $this->assertStringNotContainsString('data-preview-student', $this->screen('/screens'));
     }
 
     /** SCREENS-08 - A real page keeps its top bar: Sign in for a guest, and no sample name. */
@@ -206,8 +206,8 @@ class CourseScreensTest extends TestCase
         foreach (['/', '/privacy'] as $path) {
             $nav = $this->part('~<nav.*?</nav>~s', $this->screen($path), "top bar on $path");
             $this->assertStringContainsString(e(__('course.sign_in')), $nav, $path);
-            $this->assertStringNotContainsString('data-sample-student', $nav);
-            $this->assertStringNotContainsString('data-sample-sign-out', $nav);
+            $this->assertStringNotContainsString('data-preview-student', $nav);
+            $this->assertStringNotContainsString('data-preview-sign-out', $nav);
         }
     }
 

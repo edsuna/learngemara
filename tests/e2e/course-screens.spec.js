@@ -168,6 +168,8 @@ test.describe('The test plan\'s first three, to watch (spec)', () => {
 
 test.describe('The click-through (spec)', () => {
     test('SCREENS-01 every screen listed opens for a guest, visibly marked sample', async ({ page }) => {
+        // 23 screens at about 1.5s each run past the 30s default (as SCREENS-07, round 2).
+        test.setTimeout(120000);
         await open(page, '/screens');
         for (const path of SCREENS.slice(1)) {
             await expect(page.locator(`main a[href="${COURSE}${path}"]`), `the index has no link to ${path}`).toBeVisible();
@@ -182,18 +184,18 @@ test.describe('The click-through (spec)', () => {
     test('SCREENS-08 the click-through top bar looks signed in: Sign out does nothing, My course stays in the click-through', async ({ page }) => {
         await open(page, '/screens/lesson/sample');
         const nav = page.locator('nav');
-        await expect(nav.locator('[data-sample-student]')).toBeVisible();
-        await expect(nav.locator('[data-sample-tag]')).toBeVisible();
+        await expect(nav.locator('[data-preview-student]')).toBeVisible();
+        await expect(nav.locator('[data-preview-tag]')).toBeVisible();
         await expect(nav.getByText('Sign in', { exact: true })).toHaveCount(0);
 
-        await nav.locator('button[data-sample-sign-out]').click();
+        await nav.locator('button[data-preview-sign-out]').click();
         await expect(page).toHaveURL(COURSE + '/screens/lesson/sample');
 
-        await nav.locator('a[data-sample-my-course]').click();
+        await nav.locator('a[data-preview-my-course]').click();
         await expect(page).toHaveURL(COURSE + '/screens/my-course/in-progress');
 
         await open(page, '/');
-        await expect(page.locator('nav [data-sample-student]')).toHaveCount(0);
+        await expect(page.locator('nav [data-preview-student]')).toHaveCount(0);
         await expect(page.locator('nav').getByText('Sign in', { exact: true })).toBeVisible();
     });
 });
@@ -202,6 +204,8 @@ test.describe('The course screens on a phone (spec)', () => {
     test.use({ viewport: PHONE });
 
     test('SCREENS-05 every course screen fits a phone and its main action can be reached', async ({ page }) => {
+        // 23 screens at about 1.5s each run past the 30s default (as SCREENS-07, round 2).
+        test.setTimeout(120000);
         for (const path of SCREENS) {
             await open(page, path);
             await expectNoSidewaysScroll(page, path);
@@ -543,7 +547,7 @@ test.describe('The click-through meets the accessibility checks (spec)', () => {
         const samples = [
             'h1', 'main p', 'main a[href]', 'main button', '[data-sample]', '[data-lesson-place]', '[data-step]',
             '[data-goal]', '[data-lesson]', '[data-lesson-label]', '[data-lesson-about]', '[data-your-answer]', '[data-model-answer]',
-            '[data-result-word]', '[data-goal-note]', '[data-video-end] a', '[data-sample-student]', '[data-sample-tag]',
+            '[data-result-word]', '[data-goal-note]', '[data-video-end] a', '[data-preview-student]', '[data-preview-tag]',
             '[data-lesson-done]', '[data-streak]', 'main label', 'footer a',
         ];
         for (const path of SCREENS) {
