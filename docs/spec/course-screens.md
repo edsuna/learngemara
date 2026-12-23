@@ -9,30 +9,45 @@ landing page's own named colors, fonts, corner shapes and shared parts (see `cou
 The look). She reviews them once they can be seen. The structure comes from the wireframes made for
 her on 2026-08-23, as changed by the meetings since:
 
-- Nothing is locked. Later units are shown and can be opened (2026-08-25, confirmed by Avigail
-  2026-12-21).
 - Exercises come one at a time, "Question 1 of 3", with back and next. The review of the answers
   is its own screen after submit (2026-08-25).
 - The finished page does not mention a program head (2026-08-25).
-- The first lesson is an introduction. Its exercises are a self-check of how comfortable the
-  student feels analyzing a case, which sugya they want to work on (2026-12-15), and the goal
-  question (Avigail, 2026-12-22).
 - The goal. Avigail, 2026-12-22: "In the first class fills in the goal, and the last class echoes
   it back to you." The goal is asked in the first lesson, not on the enroll page or the course page,
   and the finished page shows it back. This replaces the 2026-08-25 decision that the finished page
   does not quote the goal back.
 - Time. Avigail, 2026-12-22: "The movie is supposed to be 2 minutes a day, and then you practice."
-  The course page says the same as the landing page, and states no number of lessons, which David
-  has not set.
+  The course page says the same as the landing page, and states no number of lessons.
 - The wireframes' Home screen is not built (Avigail, 2026-12-21).
 
-The words follow one vocabulary, from a first-time reader's review that Avigail accepted on
-2026-12-22: "Question 1 of 3", "Correct", "Review your answers", "Example answer", "Lesson
-complete!", "Done" for a finished unit, "You are here" for the current one, and no label for a unit
-not yet started. The wording is in `lang/en/course.php`, and David may still edit it.
+The meeting of David and Avigail on 2026-12-22 (notes in
+`learngemara-docs/product/meetings/2026-12-22/notes.md`, times below point into its transcript),
+with Avigail's rulings of 2026-12-23, changed these screens again:
 
-Units, unit descriptions, lessons, exercises, example answers and videos are David's content and do
-not exist yet. Until they do, the click-through is filled from sample data, marked as sample. Real
+- The course is one unit of 25 lessons: five weeks, five days a week [00:25:27]. While there is one
+  unit, no screen names a unit [00:36:10].
+- Students take the lessons in order. A later lesson is shown with its paragraph but cannot be
+  opened until the student reaches it; the student need not finish the exercises or wait a day to
+  go on [00:28:22–00:29:08]. This replaces "nothing is locked, later units can be opened"
+  (2026-08-25, confirmed 2026-12-21).
+- The video is large, and the video and the text are no longer side by side [00:38:29–00:39:09]. The
+  text sits under the video (Avigail, 2026-12-23). David is to choose between two layouts for the
+  button to the exercises [00:39:58–00:40:54].
+- The first lesson asks the stage of life and holds the pledge, both moved from the enroll page
+  [01:01:48] (the pledge: Avigail, 2026-12-23).
+- The review of the answers uses fewer and smaller words, with a mark that shows at a glance that
+  an answer is right and that the student is done [00:55:35–00:56:30].
+- The finished page is reached only signed in, so it never offers Sign in [01:04:37].
+
+The words follow one vocabulary, from a first-time reader's review that Avigail accepted on
+2026-12-22, as changed in the meeting: "Question 1 of 3", "Correct", "Review your answers",
+"Example answer", "Lesson complete!", "You are here" for the lesson the student is at, "Review" for a
+lesson already watched, "Open" for the one to watch next, "Do the exercises", and "Practice" once
+they are done. A finished lesson has no "Done" label [00:29:22]. "Exercises" is the one word for
+them: nowhere "homework". The wording is in `lang/en/course.php`, and David may still edit it.
+
+Lessons, lesson paragraphs, exercises, example answers and videos are David's content and do not
+exist yet. Until they do, the click-through is filled from sample data, marked as sample. Real
 pages never show sample data. Nothing here is stored.
 
 ## The click-through
@@ -47,8 +62,18 @@ Because it may then be reachable by anyone, every click-through page tells searc
 index it, and every click-through screen carries a visible "sample" mark, so nobody takes a sample
 lesson for David's.
 
-The states include a multiple-choice exercise with the correct answer picked and with a wrong one
-picked, and the finished page with a goal and without one.
+The states are: the course page before the first lesson, in progress, and with the current lesson
+watched and its exercises not done; a lesson in each of the two layouts, and the second at the end
+of the video; the first lesson's questions and the end of the first lesson; a lesson's exercises,
+with a multiple-choice exercise also shown with the correct answer picked and with a wrong one
+picked; the review of the answers; and the finished page with a goal and without one. One lesson
+screen stands for every lesson: the first lesson looks the same as the others [00:36:45].
+
+Every course screen but the click-through list is one a student sees only signed in. So on those
+screens the click-through's top bar shows the signed-in look: a sample name, My course and Sign out,
+where Sign out does nothing. My course there opens the click-through's course page in progress,
+never the real course page, which would send a reviewer who is not signed in to sign in. The sample
+name carries the sample mark, so nobody takes it for a real account. Real pages keep their top bar exactly as it is: a person who is not signed in sees Sign in.
 
 The click-through and the real pages use the same templates. Each template takes one fixed set of
 data. A real page fills it from the database, the click-through from the sample data. Neither the
@@ -68,16 +93,43 @@ they are.
 `/my-course` (see `enrollment.md`, My course). Before the first lesson its heading welcomes the
 student as enrolled; once they have started, the heading is "My course". It says how the course
 runs, in the landing page's terms: a two-minute video a day, then practice. Its one action is Start
-lesson 1, or Continue learning once started. Until the first lesson exists, the real page shows
-instead the line that the first lesson will open there soon; the click-through shows the button.
-The course page shows no goal.
+before the first lesson and Continue learning after [00:34:41–00:35:29]. It goes where Open on the
+lesson the student is at goes, or to that lesson's exercises when the lesson was watched and its
+exercises were not done [00:33:45]. Until the first lesson exists, the real page shows instead the
+line that the first lesson will open there soon; the click-through shows the button. The course page
+shows no goal.
 
-Beside it, or below it on a phone, is the course path: each unit with a short paragraph, readable
-without clicking (2026-08-25). A finished unit is labeled Done and the current one You are here,
-each in its own color; a unit not yet started has no label. No unit is shown locked. The boxes are
-compact: little padding inside and little space between them, with the text at its size (Avigail,
-2026-12-22). The real page shows the path only from real units, so today it shows none. The
-click-through shows a sample path, and each sample unit opens the sample lesson.
+Beside it, or below it on a phone, is the list of lessons, in order. Before the student starts,
+"You are here" is on the first lesson [00:26:34]. The page before the first lesson and the page in
+progress differ only in the marked lesson and the big button [00:33:16].
+
+Each lesson is one compact box, with Open, Review and the exercises button on the title's line, not
+on a row of their own:
+
+| Lesson | Shows | Buttons |
+|---|---|---|
+| Watched | its title only, in a shorter box | Review, and Do the exercises, or Practice once its exercises are done |
+| The one the student is at, not watched | "You are here", its title and paragraph | Open |
+| The one the student is at, watched, exercises not done | "You are here", its title | Review, Do the exercises |
+| The next one, when the lesson the student is at was watched | its title and paragraph | Open |
+| Any later one | its title and paragraph | none: it cannot be opened |
+
+Pressing Open on the next lesson moves "You are here" to it [00:32:04]. The click-through stores
+nothing, so it cannot show the mark move: this is proven only once real lessons exist. A watched lesson keeps its
+exercises button, so a student can practice again [00:32:13]. "Practice" tells the student the
+exercises were done [00:32:32].
+
+25 lessons do not fit one window, so the list scrolls inside its own box and opens with the lesson
+the student is at at the top of the box; the lessons already watched are above it [00:25:27,
+00:29:39]. Opening the page scrolls the box, never the page. A keyboard user can scroll the box: the
+box itself takes focus, because a later lesson has no link to tab to. On a phone the box and the
+page must not fight: the box is never more than two thirds of the window tall, so part of the page
+always shows beside it to scroll the page by, and once the box reaches its end, scrolling goes on
+to the page.
+
+The real page shows lessons only from real lessons, so today it shows none. The click-through shows
+25 sample lessons, named "Sample lesson 1" to "Sample lesson 25", with no invented course titles,
+and each one's buttons open the sample lesson or its exercises.
 
 The heading before starting and the soon line keep their wording keys (`my_course_heading`,
 `my_course_body`), so ENROLL-03 holds unchanged.
@@ -92,20 +144,49 @@ written on the old enroll page stay in the database, shown nowhere, for the firs
 
 ## A lesson
 
-One lesson is: its place in the course, its title, one line on what to do ("Watch the video or read
-the lesson, then try the exercises"), a two-minute video, the same lesson as text, and its
-exercises. With no video set, the video slot shows an empty frame of the right shape. The text sits
-beside the video on a computer and under it on a phone. On a laptop screen the lesson fits without
-scrolling (Avigail, 2026-12-22, marked less important, since the video size may change): checked at
-1366 by 650 pixels, the browser area of a 1366 by 768 laptop, with a lesson text of sample length.
-A longer text may need scrolling.
+One lesson is: its number and title, one line on what to do ("Watch the video or read the lesson,
+then try the exercises"), a large two-minute video, the same lesson as text under it, and its
+exercises. No unit is named. With no video set, the video slot shows an empty frame of the right
+shape. The video is as wide as the page allows, but never so tall that it and the button under it
+leave the window: its largest width follows the window's height, set once as a named size in the
+stylesheet.
 
-Exercises are of three kinds: multiple choice, a short answer, and a longer answer in the student's
-own words. Multiple choice shows Correct or Not quite as soon as an option is picked. After the last
-exercise, Submit leads to Review your answers: each written exercise with the student's answer and
-an example answer side by side, then Lesson complete!. The example answer is not shown in the
-color of a correct answer, so it does not read as "you were right", and the student's answer does
-not look like a box to type in.
+Two layouts, so David can compare them; he chooses:
+
+- Layout one: the video, the button "Start the exercises" under it, and the text under that.
+- Layout two: the video and the text under it. When the video ends, a panel appears over the video
+  with "Go to the exercises" and "Rewatch", as an end screen does on a video site. The button to the
+  exercises is also under the text, so a student who reads instead of watching reaches the
+  exercises.
+
+There is no real video yet, so the click-through shows layout two's end as its own state, and
+Rewatch there leads back to layout two before the end. Only that state is proven. How a real page
+learns that a video ended depends on the video's format, which David has not set; the landing
+page's video today is a slideshow page in a frame, which tells the page nothing. Nothing detects the
+end of a video yet, and David chooses a layout knowing this.
+
+On a laptop screen, checked at 1366 by 650 pixels (the browser area of a 1366 by 768 laptop), the
+title, the video and the button under it are in view without scrolling. The text is reached by
+scrolling: with a whole lesson as text, scrolling has a reason [00:48:33].
+
+Exercises are of these kinds: multiple choice, a short answer, a longer answer in the student's own
+words, and in the first lesson a choice with an "Other" box and a tick box. Multiple choice shows
+Correct or Not quite as soon as an option is picked, each with its own mark.
+
+After the last exercise, Submit leads to Review your answers. It uses fewer and smaller words than
+before. Each exercise is listed with a mark and a word, and no mark relies on color:
+
+| Exercise | Mark | Word |
+|---|---|---|
+| Multiple choice, right | a check mark | Correct |
+| Multiple choice, wrong | a cross | Not quite, and the right option |
+| Written | a mark of its own, not a check mark | Answered, then my answer and an example answer |
+
+A written answer is not graded: whether answers are checked automatically is David's open question
+[00:54:44]. So "Answered" must never read as "Correct": its mark has another shape and its word is
+another word. The example answer is not shown in the color of a correct answer, so it does not read
+as "you were right", and the student's answer does not look like a box to type in. "Lesson
+complete!" ends the review, with a check mark.
 
 The streak shows in the course header as a number of days, such as "5-day streak". How a streak day
 is counted is David's open question; these screens show only the number, and only when there is
@@ -114,12 +195,33 @@ one.
 On a phone the screens leave less empty space above and between their parts; the text keeps its
 size.
 
+## The first lesson
+
+The first lesson looks like any other lesson. Its exercises are five questions, one per screen, in
+this order:
+
+1. Stage of life, with the same examples and "Other" box as the enroll page had, and the enroll
+   page's wording. Optional.
+2. How comfortable the student is with a case in the Gemara. Built with "When you open a case in the
+   Gemara, how much of it can you follow?": Very little, Some of it, Most of it, All of it. Avigail
+   chooses the wording; it is one wording key. No answer is right.
+3. Whether there is a sugya the student is particularly interested in. Optional. The box holds an
+   example, "For example: Moed Katan, daf bet, amud alef", which goes away when the student types
+   [00:41:43–00:45:53].
+4. What the student would like to get out of the course. Optional. A note under it says it will be
+   shown again at the end, so they can see their own progress [00:46:11].
+5. The pledge, with the enroll page's wording, as a tick box the student must tick to finish the
+   lesson. The click-through checks nothing.
+
+The first lesson has no example answers, so its review shows only "Lesson complete!".
+
 ## The finished page
 
 After the capstone: "You've completed the course!", a short line on what the student worked
 through, without claiming they have mastered it, the goal they wrote in the first lesson, if they
 wrote one, and the question whether they feel closer to it. Then the tool, under "Put what you've
 learned into practice": a video slot for the two-minute tool video and a link that opens the tool.
+It is reached only signed in, so it never offers Sign in.
 
 ## Ready for Hebrew later
 
@@ -148,7 +250,10 @@ Feature: Course screens
     And I am not signed in
     When I open "/screens" on the course address
     Then I see a link to each course screen and each of its states
-    And among them a multiple-choice exercise with the correct answer picked and with a wrong one picked
+    And among them the course page before the first lesson, in progress, and with the current lesson watched and its exercises not done
+    And one lesson in layout one, in layout two, and in layout two at the end of the video
+    And the first lesson's five questions and the end of the first lesson
+    And a multiple-choice exercise with the correct answer picked and with a wrong one picked
     And the finished page with a goal and without one
     And each link opens its screen without asking me to sign in
     And every click-through screen shows a visible "sample" mark
@@ -167,8 +272,19 @@ Feature: Course screens
   Scenario: SCREENS-04 - The click-through and the real page share a template (specified)
     Given I am enrolled and have not started
     When I open my course page
-    And I open the not-started course page in the click-through
+    And I open the course page before the first lesson in the click-through
     Then both are drawn by the same template
+
+  Scenario: SCREENS-08 - The click-through shows the signed-in top bar, real pages do not (specified)
+    Given the screens setting is on
+    And I am not signed in
+    When I open any click-through screen other than the list
+    Then the top bar shows a sample name with the sample mark, My course and Sign out
+    And My course opens the click-through's course page in progress, not the real course page
+    And it does not offer Sign in
+    And Sign out sends nothing: pressing it does nothing
+    When I open a real course page without signing in
+    Then the top bar offers Sign in and shows no name
 
   # US-C1
   Scenario: MYCOURSE-01 - The course page says where I stand and offers one action (specified)
@@ -177,26 +293,30 @@ Feature: Course screens
     Then the heading welcomes me as enrolled
     And I am told how the course runs: a two-minute video a day, then practice
     And I am not told a number of lessons
-    And when the first lesson exists, there is one primary action, Start lesson 1
+    And when the first lesson exists, there is one primary action, "Start", which opens the first lesson
     And until it exists, I am told it will open here soon
     Given I have started
     Then the heading is "My course"
-    And the one primary action is Continue learning
+    And the one primary action is "Continue learning", which opens the lesson I am at
+    Given the lesson I am at was watched and its exercises are not done
+    Then "Continue learning" opens that lesson's exercises
 
   # US-C6
-  Scenario: MYCOURSE-03 - The course path shows every unit, none locked       (specified)
+  Scenario: MYCOURSE-03 - The course page lists every lesson in order       (specified)
     Given the screens setting is on
     When I open the course page in the click-through
-    Then I see every sample unit in order, each with a short paragraph I can read without clicking
-    And a finished unit is labeled Done, and the current one You are here, each in its own color
-    And a unit not yet started has no label
-    And none of them is shown locked: each one opens the sample lesson
+    Then I see the 25 sample lessons in order, and no unit is named
+    And the lesson I am at is labeled "You are here" and has Open
+    And before I start, "You are here" is on the first lesson
+    And a watched lesson shows its title only, with Review and an exercises button, and no "Done" label
+    And a later lesson shows its paragraph and cannot be opened
+    And "You are here" and a watched lesson differ by more than color
 
-  Scenario: MYCOURSE-04 - The real course page shows no invented unit          (specified)
-    Given there are no real units yet
+  Scenario: MYCOURSE-04 - The real course page shows no invented lesson        (specified)
+    Given there are no real lessons yet
     And I am enrolled
     When I open my course page
-    Then no unit and no unit paragraph is shown
+    Then no lesson and no lesson paragraph is shown
     And no sample wording appears anywhere on the page
 
   Scenario: MYCOURSE-05 - The course page shows no goal                       (specified)
@@ -205,12 +325,14 @@ Feature: Course screens
     Then my goal is not shown
     And no course page in the click-through shows a goal
 
-  Scenario: MYCOURSE-06 - The course path is compact                         (specified)
+  Scenario: MYCOURSE-06 - The lesson list is compact                         (specified)
     Given the screens setting is on
     When I open the course page in the click-through on a computer
-    Then each unit box has at most 16 pixels of space above and below its text
-    And the space between two unit boxes is at most 8 pixels
-    And the unit text keeps its size
+    Then each lesson box has at most 16 pixels of space above and below its text
+    And the space between two lesson boxes is at most 8 pixels
+    And a watched lesson's box is shorter than the box of a later lesson
+    And no button in a lesson box sits on a row of its own
+    And the lesson text keeps its size
 
   Scenario: MYCOURSE-07 - My course is in the top bar for an enrolled student  (specified)
     Given I am enrolled and signed in
@@ -219,13 +341,37 @@ Feature: Course screens
     Given I am signed in and not enrolled, or not signed in
     Then the top bar has no link to My course
 
+  Scenario: MYCOURSE-08 - The lesson list scrolls and opens where I am         (specified)
+    Given the screens setting is on
+    When I open the course page in progress in the click-through
+    Then the list scrolls inside its own box
+    And the lesson I am at is at the top of the box, with the watched lessons above it
+    And the page itself has not scrolled
+    And I can move into the box with the keyboard and scroll it
+    Given a phone-width screen
+    Then the box is at most two thirds of the window tall
+    And when the box reaches its end, scrolling goes on to the page
+
+  Scenario: MYCOURSE-09 - A lesson watched with its exercises not done       (specified)
+    Given the screens setting is on
+    When I open the course page with the current lesson watched and its exercises not done
+    Then that lesson keeps "You are here", with Review and "Do the exercises"
+    And the next lesson has Open
+    And no other later lesson can be opened
+
+  Scenario: MYCOURSE-10 - The exercises button says whether I did them       (specified)
+    Given the screens setting is on
+    When I open the course page in progress in the click-through
+    Then a watched lesson whose exercises I did has "Practice"
+    And a watched lesson whose exercises I did not do has "Do the exercises"
+
   # US-C3
-  Scenario: LESSON-01 - A lesson shows its place, title, what to do, video and text (specified)
+  Scenario: LESSON-01 - A lesson shows its number, title, what to do, video and text (specified)
     When I open a lesson
-    Then I see its unit and lesson number and its title
+    Then I see its lesson number and its title, and no unit
     And one line telling me to watch the video or read the lesson, then try the exercises
-    And a video slot, or an empty frame of the same shape when no video is set
-    And the lesson as text, beside the video on a computer and under it on a phone
+    And a large video slot, or an empty frame of the same shape when no video is set
+    And the lesson as text under the video, on a computer as on a phone
 
   # US-C4
   Scenario: LESSON-02 - Exercises come one at a time                          (specified)
@@ -237,6 +383,7 @@ Feature: Course screens
   Scenario: LESSON-03 - Multiple choice checks at once                        (specified)
     When I pick an option in a multiple-choice exercise
     Then I see at once whether it is correct
+    And a correct answer shows a check mark and "Correct", a wrong one a cross and "Not quite"
     And correct and not correct differ by more than color
 
   # US-C4
@@ -248,19 +395,28 @@ Feature: Course screens
     And either field takes Hebrew or English, each in its own direction
 
   # US-C4
-  Scenario: LESSON-05 - Reviewing my answers beside example answers           (specified)
+  Scenario: LESSON-05 - Reviewing my answers at a glance                      (specified)
     When I submit the last exercise
     Then I see "Review your answers"
-    And for each written exercise my answer and an example answer side by side, one under the other on a phone
+    And each exercise is listed with a mark and a word
+    And a right multiple-choice answer shows a check mark and "Correct"
+    And a wrong one shows a cross, "Not quite" and the right option
+    And a written answer shows "Answered" with a mark that is not a check mark, then my answer and an example answer
+    And "Answered" and "Correct" can be told apart without color
     And the example answer is not in the color of a correct answer
     And my answer does not look like a box I can type in
-    And I am told the lesson is complete
+    And the review's text is smaller than a lesson's text
+    And I am told the lesson is complete, with a check mark
 
-  Scenario: LESSON-06 - The first lesson is an introduction                   (specified)
-    When I open the first lesson
-    Then its exercises ask how comfortable I feel analyzing a case
-    And which sugya I want to work on
-    And what I would like to get out of the course, which I may leave empty
+  Scenario: LESSON-06 - The first lesson asks about me                        (specified)
+    When I go through the first lesson's exercises
+    Then there are five, one per screen, in this order
+    And the first asks my stage of life, with its examples and an "Other" box, which I may leave empty
+    And the second asks how much of a case in the Gemara I can follow, and no answer is marked right or wrong
+    And the third asks whether there is a sugya I am particularly interested in, which I may leave empty
+    And the fourth asks what I would like to get out of the course, which I may leave empty, with a note that it will be shown to me again at the end
+    And the fifth is the pledge, as a tick box
+    And at its end I am told the lesson is complete
 
   # US-C5
   Scenario: LESSON-07 - My streak shows in the course header                  (specified)
@@ -270,10 +426,34 @@ Feature: Course screens
     Given I have no streak
     Then the header shows no streak
 
-  Scenario: LESSON-08 - A lesson fits a laptop screen                         (specified)
+  Scenario: LESSON-08 - A lesson's video and button fit a laptop screen        (specified)
     Given a laptop-sized window, 1366 by 650 pixels
-    When I open a lesson with a text of sample length
-    Then I see its title, the video, the text and the button to start the exercises without scrolling
+    When I open a lesson in layout one
+    Then I see its title, the video and the button to start the exercises without scrolling
+    When I open a lesson in layout two at the end of the video
+    Then I see its title, the video and both buttons on it without scrolling
+
+  Scenario: LESSON-09 - Layout one puts the exercises button under the video  (specified)
+    Given the screens setting is on
+    When I open a lesson in layout one
+    Then under the video is the button "Start the exercises"
+    And the lesson text is under the button
+
+  Scenario: LESSON-10 - Layout two shows an end screen on the video           (specified)
+    Given the screens setting is on
+    When I open a lesson in layout two
+    Then there is no button on the video
+    And the lesson text is under the video, with a button to the exercises after it
+    When I open the same lesson at the end of the video
+    Then "Go to the exercises" and "Rewatch" are on the video
+    And "Go to the exercises" opens the first exercise
+    And "Rewatch" opens the lesson in layout two before the end
+
+  Scenario: LESSON-11 - The sugya question shows an example in its box        (specified)
+    When I reach the first lesson's sugya question
+    Then the empty box shows "For example: Moed Katan, daf bet, amud alef"
+    And the example goes away when I type
+    And it is not sent as my answer
 
   # US-C9
   Scenario: FINISHED-01 - The finished page shows my goal and hands me the tool (specified)
@@ -283,6 +463,7 @@ Feature: Course screens
     And when I wrote a goal in the first lesson, I see it, and I am asked whether I feel closer to it
     And when I wrote none, no goal is shown
     And it does not mention a program head
+    And it does not offer Sign in
     And under "Put what you've learned into practice" there is a slot for the tool video and a link that opens the tool on the tool's address
 
   Scenario: PLAIN-01 - The plain pages take the course look                   (specified)
