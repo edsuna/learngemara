@@ -17,9 +17,11 @@ the register page carries a short notice as well as a link to the full policy.
 
 On 2026-12-22 Avigail shortened the course pages: the enroll page carries one line, "We do not sell
 your data or share it for advertising. Read our Privacy Policy.", and the course sign-in page carries
-none (PRIVACY-09 is retired). The enroll page still marks which answers are required and which are
-optional, beside each one. Whether one line meets the notice the law asks for is a question for David
+none (PRIVACY-09 is retired). Whether one line meets the notice the law asks for is a question for David
 and the lawyer, recorded in the pull request.
+On 2026-12-23 stage of life, the goal and the pledge moved to the first lesson (`enrollment.md`), so
+the policy says they are asked there, and that the pledge is needed to finish the first lesson rather
+than to enroll.
 The tool shares the register page, so the tool gets the notice too. Its link always leads to the
 privacy page on the course address, which also covers the tool's data.
 
@@ -46,7 +48,9 @@ Feature: Privacy
     When I open the privacy policy
     Then it names who runs the site and how to reach them
     And it lists each kind of data collected and why
+    And it says that stage of life, the goal and the pledge are asked in the first lesson
     And it says which data is required, which is optional, and what happens without it
+    And it says the pledge is needed to finish the first lesson, not to enroll
 
   Scenario: PRIVACY-03 - The policy says who receives the data                (specified)
     When I open the privacy policy
@@ -74,10 +78,10 @@ Feature: Privacy
     Then the footer has a link with the word "Privacy" that leads to the policy
 
   Scenario: PRIVACY-07 - The enroll page carries one line about data         (specified)
-    When I open the enroll page, signed in or not
+    When I open the enroll page
     Then under the form one line says we do not sell my data or share it for advertising
     And it links to the privacy policy
-    And each answer is marked required or optional beside it
+    And the sign-in pop-up carries no such line
 
   Scenario: PRIVACY-08 - The register page carries a notice                   (specified)
     When I open the register page, from the course or from the tool

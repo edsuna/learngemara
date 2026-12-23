@@ -1,24 +1,57 @@
 # Signing in on the course
 
-The course has its own sign-in page, at `/sign-in` on the course address. It looks like the other
-course pages (David, meeting 2026-12-15: sign-up and sign-in should have "the look and feel of the
-other screens"). It signs a person into the same account the tool uses: there is one set of users.
+The course signs a person into the same account the tool uses: there is one set of users. It looks
+like the other course pages (David, meeting 2026-12-15: sign-up and sign-in should have "the look and
+feel of the other screens").
 
 The tool's own login page stays as it is for tool users. Only the course address changes.
 
-## The page
+Signing in on the course address enrolls the person (`enrollment.md`). This holds for every way in:
+the pop-up, the sign-in page, Google, and a new password from a reset link.
 
-The page is for people coming back. It is titled "Sign in", with "Welcome back. Sign in to your
-account." under it, and has:
+## The pop-up (Avigail, 2026-12-23)
 
-- email and password boxes, and "Keep me signed in";
-- a Sign in button;
-- a "Continue with Google" button;
-- a "Forgot your password?" link;
-- for someone with no account, "Enroll for free".
+In the meeting of 2026-12-22 Avigail found the sign-in page still too big, and David suggested a
+pop-up, which is smaller and leaves the person where they were [00:57:33–00:58:46]. Avigail ruled on
+2026-12-23: sign in is a pop-up.
 
-It carries no data paragraph (Avigail, 2026-12-22; see `site-pages.md`). The top bar shows no "Sign
-in" button while on this page.
+"Sign in" in the top bar of a course page opens a pop-up over the page. It is the browser's own
+dialog: no library. It holds, in this order:
+
+- the heading "Sign in" and a close button;
+- "Continue with Google";
+- "Or sign in with your email:", the email and password boxes, and "Keep me signed in";
+- "Forgot your password?";
+- the Sign in button;
+- for someone with no account, "No account yet? Enroll for free".
+
+It has no welcome line and no data line.
+
+- When it opens, the cursor is in its first box and the page behind cannot be clicked or reached with
+  the keyboard. A screen reader announces it by its heading.
+- Escape or the close button closes it, and the cursor goes back to "Sign in".
+- Signing in reloads the page the person was on, signed in. Opened from the enroll page, it leads to
+  My course.
+- A wrong password, an unknown email or an empty box sends the form, and the page comes back with the
+  pop-up open again and the message in it. The email typed is still there, the password box is empty,
+  and the cursor is in the email box. The page behind reloads once.
+- Google from the pop-up returns to the page the person was on.
+- On a phone the pop-up fits the screen's width. If the keyboard covers part of it, it scrolls
+  inside itself, and its close button can always be reached.
+
+Without a script, "Sign in" is a plain link to the sign-in page, as before.
+
+There is no pop-up on the sign-in page itself, for someone signed in, or on the design click-through,
+whose top bar shows a sample student with a Sign out that does nothing (SCREENS-08). That bar stays
+exactly as it is.
+
+## The sign-in page
+
+`/sign-in` stays. It is where every "please sign in" lands: My course opened while signed out, Google's
+refusal or failure, and the Sign in link when there is no script. It is titled "Sign in", with
+"Welcome back. Sign in to your account." under it, and holds the same form as the pop-up, from one
+shared part. It carries no data paragraph (Avigail, 2026-12-22; see `site-pages.md`). The top bar
+shows no "Sign in" button while on this page.
 
 Every word comes from `lang/en/course.php`, it is built from the shared course parts, and it follows
 the same rules as the enroll page so a Hebrew version can come later (see `enrollment.md`).
@@ -29,7 +62,8 @@ After signing in, a person is back on the page they were heading for:
 
 | Came from | Returns to |
 |---|---|
-| "Sign in" in the top bar of a course page | That page |
+| "Sign in" in the top bar of a course page, pop-up or page | That page |
+| "Sign in" on the enroll page | My course |
 | My course, opened while signed out | My course |
 | Nothing saved | The course landing page |
 
@@ -37,27 +71,25 @@ The returning page is always on the course address. An address from anywhere els
 person goes to the landing page. Someone already signed in who opens `/sign-in` goes straight to where
 it would have returned them.
 
-Someone with no account who continues with Google here gets an account made from Google, is signed
-in, and is on the page they were heading for. They are not enrolled: enrolling stays on the enroll
-page.
+Someone with no account who continues with Google gets an account made from Google, is signed in,
+enrolled, and on the page they were heading for.
 
 ## Every course door leads here
 
-On the course address, every way to sign in leads to this page, not to the tool's login page:
+On the course address, every way to sign in leads to the pop-up or this page, not to the tool's
+login page:
 
-- the top bar's "Sign in";
-- My course, opened while signed out;
+- the top bar's "Sign in" (the pop-up; the page without a script);
+- My course, opened while signed out (the page);
 - Google refusing an email that already has a password account (AUTH-38), and a Google sign-in
-  that fails (AUTH-36), when the person started from this page. Their message shows here. Started
-  from the enroll page, they stay on the enroll page (`enrollment.md`).
-
-The enroll page has its own "I have an account" mode, so it no longer sends anyone here.
+  that fails (AUTH-36), when the person did not start from the enroll page. Their message shows here.
+  Started from the enroll page, they stay on the enroll page (`enrollment.md`).
 
 The tool's login page on the tool's own address is unchanged.
 
 ## When signing in fails
 
-- A wrong password and an unknown email give the same message, so the page does not tell a stranger
+- A wrong password and an unknown email give the same message, so the form does not tell a stranger
   which emails have accounts: "We couldn't sign you in. Please check your email and password and try
   again." It shows above the email and password boxes, because it is about the pair.
 - An account made through Google has no password that works. Its owner is told to continue with
@@ -65,17 +97,12 @@ The tool's login page on the tool's own address is unchanged.
 - An empty or malformed email, or an empty password, is named.
 - The email typed is kept; the password box is empty.
 
-Because the form guards accounts, it takes at most 10 attempts a minute from one person.
+Because the form guards accounts, it takes at most 10 attempts a minute from one person, from the
+pop-up and the page together.
 
 ## Forgot password
 
-Today the tool has a "Forgot your password?" page. It emails a link; following it sets a new
-password, signs the person in and sends them to `/` on the address they used. On the course
-address `/` is the course landing page.
-
-The course sign-in page links to that existing page on the course address. The person ends on the
-course landing page, signed in. The reset pages keep the tool's look for now. Whether email is
-actually sent from the course server is not checked by these tests.
+"Forgot your password?" leads to the course's own reset screens (`course-reset.md`).
 
 ## Database
 
@@ -106,9 +133,9 @@ Feature: Signing in on the course
     Given I am not signed in
     And I am on a course page
     When I choose "Sign in" in the top bar
-    Then I am on the course sign-in page
+    Then the sign-in pop-up opens over that page
     When I sign in
-    Then I am back on the page I was on
+    Then I am back on the page I was on, signed in
 
   # US-W5
   Scenario: SIGNIN-03 - Every course door leads to the course sign-in page    (specified)
@@ -124,7 +151,7 @@ Feature: Signing in on the course
 
   Scenario: SIGNIN-05 - Only a course page is a place to return to            (specified)
     Given I am not signed in
-    When I open the sign-in page asking to return to an address outside the course
+    When I open the sign-in page, or send the pop-up, asking to return to an address outside the course
     And I sign in
     Then I am on the course landing page
 
@@ -170,39 +197,35 @@ Feature: Signing in on the course
     And I see the message that Google sign-in did not complete
 
   Scenario: SIGNIN-11 - The sign-in form limits attempts                      (specified)
-    Given I am on the course sign-in page
-    When the form is submitted more than 10 times in one minute
+    Given I am not signed in on the course address
+    When the sign-in form is sent more than 10 times in one minute, from the pop-up or the page
     Then the attempts after the tenth are refused
     And I am not signed in by them
 
-  Scenario: SIGNIN-12 - A forgotten password leads back to the course         (specified)
-    Given I am on the course sign-in page
-    When I follow the forgotten-password link
-    Then I am on the password reset page on the course address
-    When I set a new password from the emailed link
-    Then I am signed in
-    And I am on the course landing page
+  Scenario: SIGNIN-12 - A forgotten password leads to the course's reset screen (specified)
+    Given I am in the sign-in pop-up or on the course sign-in page
+    When I follow "Forgot your password?"
+    Then I am on the course's reset screen on the course address
 
   Scenario: SIGNIN-13 - The tool's login page is unchanged                    (specified)
     When I open "/login" on the tool's address
     Then I see the tool's login page as before
 
-  Scenario: SIGNIN-14 - The sign-in page is ready for a second language       (specified)
-    When the sign-in page template is read
-    Then it holds no English words typed into it
-    And it uses no left or right spacing, border or alignment classes
-    And its email and password boxes are left-to-right
+  Scenario: SIGNIN-14 - The sign-in page and pop-up are ready for a second language (specified)
+    When the sign-in page, the pop-up and their shared form are read
+    Then they hold no English words typed into them
+    And they use no left or right spacing, border, alignment or position classes
+    And their email and password boxes are left-to-right
 
   # US-W5
-  Scenario: SIGNIN-16 - A new person through Google gets an account, not an enrollment (specified)
+  Scenario: SIGNIN-16 - A new person through Google gets an account and an enrollment (specified)
     # The test fakes Google.
     Given I have no account
-    And I am on the course sign-in page, heading for a course page
-    When I continue with Google and it succeeds
+    And I am signed out on a course page
+    When I continue with Google from the sign-in pop-up and it succeeds
     Then I have an account
-    And I am signed in
-    And I am on the page I was heading for
-    And I am not enrolled
+    And I am signed in and enrolled
+    And I am back on the page I was on
 
   Scenario: SIGNIN-17 - No Sign in button on the sign-in page                (specified)
     When I open the course sign-in page
@@ -216,4 +239,55 @@ Feature: Signing in on the course
     When I open the course sign-in page
     Then the page does not scroll sideways
     And the Sign in button can be reached
+
+  # US-W5
+  Scenario: SIGNIN-18 - The pop-up works with the keyboard and a screen reader (specified)
+    Given I am not signed in on a course page
+    When I choose "Sign in" with the keyboard
+    Then a dialog named "Sign in" opens
+    And the cursor is in its first box
+    And Tab stays inside the dialog
+    And the page behind cannot be clicked
+    When I press Escape
+    Then the dialog is closed and the cursor is on "Sign in"
+    When I open it again and press its close button
+    Then the dialog is closed and the cursor is on "Sign in"
+
+  # US-W5
+  Scenario: SIGNIN-19 - A wrong password keeps me in the pop-up               (specified)
+    Given the sign-in pop-up is open on a course page
+    When I sign in with a wrong password
+    Then I am on the same page with the pop-up open
+    And I see "We couldn't sign you in. Please check your email and password and try again." inside it
+    And the email I typed is still there, the password box is empty and the cursor is in the email box
+    And I am not signed in
+    When I sign in from the pop-up with no password
+    Then the pop-up is open with the message that the password is missing
+
+  Scenario: SIGNIN-20 - Without a script, Sign in reaches the sign-in page    (specified)
+    Given scripts are off
+    And I am not signed in on a course page
+    When I choose "Sign in" in the top bar
+    Then I am on the course sign-in page
+    When I sign in
+    Then I am back on the page I was on
+
+  Scenario: SIGNIN-21 - Where the pop-up is not                               (specified)
+    When I open the course sign-in page
+    Then there is no sign-in pop-up on it
+    When I am signed in on a course page
+    Then there is no sign-in pop-up
+    Given the screens setting is on
+    When I open a click-through screen
+    Then there is no sign-in pop-up
+    And the top bar still shows the sample name, My course and a Sign out that sends nothing
+
+  # US-W1
+  Scenario: SIGNIN-22 - The pop-up fits a phone                               (specified)
+    Given a phone-width screen
+    When I open the sign-in pop-up
+    Then it is no wider than the screen and the page does not scroll sideways
+    And its close button and its Sign in button can be reached
+    When the screen is too short for the whole pop-up
+    Then the pop-up scrolls inside itself and its close button stays reachable
 ```

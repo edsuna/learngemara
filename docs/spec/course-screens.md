@@ -132,7 +132,7 @@ The real page shows lessons only from real lessons, so today it shows none. The 
 and each one's buttons open the sample lesson or its exercises.
 
 The heading before starting and the soon line keep their wording keys (`my_course_heading`,
-`my_course_body`), so ENROLL-03 holds unchanged.
+`my_course_body`), so ENROLL-01 holds unchanged.
 
 On every course page, an enrolled student who is signed in has My course in the top bar.
 
