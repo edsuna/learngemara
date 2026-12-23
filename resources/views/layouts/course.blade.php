@@ -26,8 +26,12 @@
 
                     {{-- Contact, Privacy and Accessibility live in the footer (COURSE-16). --}}
                     <div id="course-menu" class="absolute right-4 top-full z-20 hidden w-60 flex-col gap-1 rounded-field border-2 border-ink bg-paper p-3 shadow-card sm:static sm:flex sm:w-auto sm:flex-row sm:items-center sm:gap-x-5 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
-                        {{-- My course, for an enrolled student who is signed in (MYCOURSE-07). --}}
-                        @if (auth()->user()?->enrollment)
+                        {{-- My course, for an enrolled student who is signed in (MYCOURSE-07). The
+                             click-through's student screens show the signed-in bar with a sample
+                             name, and My course stays in the click-through (SCREENS-08). --}}
+                        @if (! empty($sampleStudent))
+                            <a href="{{ route('course.screens.my-course', 'in-progress') }}" data-preview-my-course class="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">{{ __('course.my_course_link') }}</a>
+                        @elseif (auth()->user()?->enrollment)
                             <a href="{{ route('course.my') }}" @if (request()->routeIs('course.my')) aria-current="page" @endif class="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">{{ __('course.my_course_link') }}</a>
                         @endif
                         <a href="{{ request()->routeIs('course.landing') ? '' : route('course.landing') }}#about-the-method" class="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{{ __('course.about_method_link') }}</a>
@@ -35,6 +39,8 @@
 
                         @auth
                             <span class="inline-flex min-h-11 items-center">{{ auth()->user()->name }}</span>
+                        @elseif (! empty($sampleStudent))
+                            <span data-preview-student class="inline-flex min-h-11 flex-col items-start justify-center gap-0.5">{{ __('course_sample.student_name') }} <span data-preview-tag class="rounded-mark bg-act px-2 text-xs font-semibold text-ink">{{ __('course.sample_mark') }}</span></span>
                         @endauth
                     </div>
 
@@ -49,6 +55,9 @@
                                 @csrf
                                 <x-course.button type="submit" variant="outline" size="small">{{ __('course.sign_out') }}</x-course.button>
                             </form>
+                        @elseif (! empty($sampleStudent))
+                            {{-- Sends nothing: nobody is signed in to the click-through. --}}
+                            <x-course.button variant="outline" size="small" data-preview-sign-out>{{ __('course.sign_out') }}</x-course.button>
                         @elseif (! request()->routeIs('course.signin'))
                             {{-- Carries this page, so signing in returns here (SIGNIN-02). Not shown on the
                                  sign-in page itself (SIGNIN-17). --}}
@@ -116,5 +125,19 @@
                 <li><a href="{{ route('course.accessibility') }}" class="inline-flex min-h-11 items-center underline underline-offset-4">{{ __('course.accessibility_link') }}</a></li>
             </ul>
         </footer>
+
+        {{-- The course page's list of lessons opens at the lesson the student is at, by
+             scrolling its own box, never the page (MYCOURSE-08). --}}
+        @if (! empty($lessons))
+        <script>
+            (function () {
+                var box = document.querySelector('[data-lessons]');
+                var here = box && box.querySelector('[data-here]');
+                if (here) {
+                    box.scrollTop = here.offsetTop;
+                }
+            })();
+        </script>
+        @endif
     </div>
 @endsection

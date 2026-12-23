@@ -131,38 +131,54 @@ return [
     // The landing page's terms (Avigail, 2026-12-22). No number of lessons until David sets it.
     'my_course_how' => 'Each day: a two-minute video, the same lesson as text if you prefer, then you practice.',
     'my_course_link' => 'My course',
-    'start_lesson_1' => 'Start lesson 1',
+    // The big button (David, 2026-12-22).
+    'start_course' => 'Start',
     'continue_lesson' => 'Continue learning',
+    // The list of lessons (meeting 2026-12-22). No "Done": a watched lesson has Review.
     'path_heading' => 'Your course',
-    'unit_done' => 'Done',
-    'unit_current' => 'You are here',
-    'open_unit' => 'Open',
+    'lessons_label' => 'Your lessons, in order. Scroll to see them all.',
+    'lesson_current' => 'You are here',
+    'open_lesson' => 'Open',
+    'review_lesson' => 'Review',
+    'do_exercises' => 'Do the exercises',
+    'practice' => 'Practice',
     'streak' => ':count-day streak',
 
     // A lesson, its exercises and the review of the answers
-    'lesson_place' => 'Unit :unit · Lesson :lesson',
+    // No unit while the course has one (2026-12-22).
+    'lesson_place' => 'Lesson :lesson',
     'lesson_intro' => 'Watch the video or read the lesson, then try the exercises.',
     'lesson_text_heading' => 'Read it as text',
     'video_empty' => 'The video will appear here.',
     'start_exercises' => 'Start the exercises',
+    // Layout two's end screen, on the video. "Exercises", never "homework" (2026-12-23).
+    'go_to_exercises' => 'Go to the exercises',
+    'rewatch' => 'Rewatch',
     'exercise_step' => 'Question :current of :total',
     'back' => 'Back',
     'next' => 'Next',
     'submit_answers' => 'Submit and review your answers',
     'answer_right' => 'Correct',
     'answer_wrong' => 'Not quite',
+    'right_option' => 'The answer: :option',
+    // A written answer is not graded, so it is never called correct.
+    'result_answered' => 'Answered',
     'your_answer' => 'Your answer',
     'model_answer' => 'Example answer',
     'feedback_heading' => 'Review your answers',
     'lesson_done' => 'Lesson complete!',
     'back_to_course' => 'Back to my course',
 
-    // The first lesson is an introduction (meeting 2026-12-15). It asks the goal
-    // (Avigail, 2026-12-22), which the finished page shows back.
+    // The first lesson (meetings 2026-12-15 and 2026-12-22). Stage of life and the
+    // pledge use the enroll page's wording keys. The comfort wording stays as it is
+    // for now (Avigail, 2026-12-23).
     'intro_comfort_question' => 'How comfortable do you feel analyzing a case in Gemara?',
     'intro_comfort_options' => ['Not yet', 'A little', 'Fairly', 'Very'],
-    'intro_sugya_question' => 'Which sugya would you like to work on?',
+    'intro_sugya_question' => 'Is there a sugya you\'re particularly interested in? (optional)',
+    'intro_sugya_example' => 'For example: Moed Katan, daf bet, amud alef',
     'intro_goal_question' => 'What would you like to get out of this course? (optional)',
+    'intro_pledge_heading' => 'Our pledge',
+    'intro_goal_note' => 'We\'ll show you this again at the end of the course, so you can see your own progress.',
 
     // The finished page
     'finished_heading' => 'You\'ve completed the course!',
@@ -179,16 +195,18 @@ return [
     'screens_intro' => 'Every course screen, filled with sample content. Nothing you do here is saved.',
     'screens_real_heading' => 'Pages as they are',
     'screens_list' => [
-        'not_started' => 'My course, before the first lesson',
-        'in_progress' => 'My course, in progress',
-        'intro' => 'The first lesson',
-        'intro_exercise' => 'The first lesson, question :number',
-        'intro_feedback' => 'The first lesson, review your answers',
-        'sample' => 'A later lesson',
-        'sample_exercise' => 'A later lesson, question :number',
-        'sample_right' => 'A later lesson, question 1, the correct answer picked',
-        'sample_wrong' => 'A later lesson, question 1, a wrong answer picked',
-        'feedback' => 'A later lesson, review your answers',
+        'not_started' => 'Course page, before the first lesson',
+        'in_progress' => 'Course page, in progress',
+        'watched' => 'Course page, lesson watched, exercises not done',
+        'layout_one' => 'Lesson, layout one',
+        'layout_two' => 'Lesson, layout two',
+        'layout_two_ended' => 'Lesson, layout two, end of the video',
+        'intro_exercise' => 'First lesson, question :number',
+        'intro_feedback' => 'First lesson, lesson complete',
+        'sample_exercise' => 'Lesson, question :number',
+        'sample_right' => 'Lesson, question 1, the correct answer picked',
+        'sample_wrong' => 'Lesson, question 1, a wrong answer picked',
+        'feedback' => 'Lesson, review your answers',
         'finished' => 'Course completed, with a goal written',
         'finished_no_goal' => 'Course completed, no goal written',
     ],

@@ -55,8 +55,10 @@ Route::domain(config('course.domain'))->name('course.')->group(function () {
     // unless the setting course.screens is on; it reads and writes no data.
     Route::prefix('screens')->name('screens.')->controller(CourseScreensController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::get('my-course/{state}', 'myCourse')->whereIn('state', ['not-started', 'in-progress'])->name('my-course');
-        Route::get('lesson/{lesson}', 'lesson')->whereIn('lesson', ['intro', 'sample'])->name('lesson');
+        Route::get('my-course/{state}', 'myCourse')->whereIn('state', ['not-started', 'in-progress', 'watched'])->name('my-course');
+        // Layout one, or layout two before and at the end of the video (LESSON-09, LESSON-10).
+        Route::get('lesson/{lesson}/{layout?}/{ended?}', 'lesson')->whereIn('lesson', ['intro', 'sample'])
+            ->whereIn('layout', ['layout-two'])->whereIn('ended', ['ended'])->name('lesson');
         Route::get('lesson/{lesson}/exercise/{number}', 'exercise')->whereIn('lesson', ['intro', 'sample'])->whereNumber('number')->name('exercise');
         Route::match(['get', 'post'], 'lesson/{lesson}/feedback', 'feedback')->whereIn('lesson', ['intro', 'sample'])->name('feedback');
         Route::get('finished/{state?}', 'finished')->whereIn('state', ['no-goal'])->name('finished');

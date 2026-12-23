@@ -5,15 +5,21 @@
 @section('main')
     @php
         $list = __('course.screens_list');
+        // One lesson screen stands for every lesson (2026-12-22); the first lesson's own
+        // screen is reached from its questions' Back link.
         $screens = [
             [$list['not_started'], route('course.screens.my-course', 'not-started')],
             [$list['in_progress'], route('course.screens.my-course', 'in-progress')],
-            [$list['intro'], route('course.screens.lesson', 'intro')],
-            [__('course.screens_list.intro_exercise', ['number' => 1]), route('course.screens.exercise', ['intro', 1])],
-            [__('course.screens_list.intro_exercise', ['number' => 2]), route('course.screens.exercise', ['intro', 2])],
-            [__('course.screens_list.intro_exercise', ['number' => 3]), route('course.screens.exercise', ['intro', 3])],
+            [$list['watched'], route('course.screens.my-course', 'watched')],
+            [$list['layout_one'], route('course.screens.lesson', 'sample')],
+            [$list['layout_two'], route('course.screens.lesson', ['sample', 'layout-two'])],
+            [$list['layout_two_ended'], route('course.screens.lesson', ['sample', 'layout-two', 'ended'])],
+        ];
+        foreach (range(1, 5) as $number) {
+            $screens[] = [__('course.screens_list.intro_exercise', ['number' => $number]), route('course.screens.exercise', ['intro', $number])];
+        }
+        $screens = array_merge($screens, [
             [$list['intro_feedback'], route('course.screens.feedback', 'intro')],
-            [$list['sample'], route('course.screens.lesson', 'sample')],
             [__('course.screens_list.sample_exercise', ['number' => 1]), route('course.screens.exercise', ['sample', 1])],
             [$list['sample_right'], route('course.screens.exercise', ['sample', 1, 'picked' => 1])],
             [$list['sample_wrong'], route('course.screens.exercise', ['sample', 1, 'picked' => 0])],
@@ -22,7 +28,7 @@
             [$list['feedback'], route('course.screens.feedback', 'sample')],
             [$list['finished'], route('course.screens.finished')],
             [$list['finished_no_goal'], route('course.screens.finished', 'no-goal')],
-        ];
+        ]);
         $real = [
             [__('course.page_title'), route('course.landing')],
             [__('course.enroll_heading'), route('course.enroll')],

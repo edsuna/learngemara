@@ -1,8 +1,10 @@
 @extends('layouts.course')
 
 {{-- The course page, real and in the click-through (SCREENS-04). It takes:
-     started, startUrl (null until the first lesson exists), units (empty until
-     real units exist), streak (or null) and sample. It shows no goal (MYCOURSE-05). --}}
+     started, startUrl (null until the first lesson exists), lessons (empty until
+     real lessons exist), streak (or null) and sample. It shows no goal (MYCOURSE-05).
+     The big button reads Start before the first lesson and Continue learning after
+     (MYCOURSE-01). --}}
 
 @section('title', $started ? __('course.my_course_started_heading') : __('course.my_course_heading'))
 
@@ -17,16 +19,16 @@
             <p class="text-lg">{{ __('course.my_course_how') }}</p>
 
             @if ($startUrl)
-                <x-course.button :href="$startUrl" data-start="" data-main-action="" arrow>{{ $started ? __('course.continue_lesson') : __('course.start_lesson_1') }}</x-course.button>
+                <x-course.button :href="$startUrl" data-start="" data-main-action="" arrow>{{ $started ? __('course.continue_lesson') : __('course.start_course') }}</x-course.button>
             @else
                 <p class="text-lg font-semibold">{{ __('course.my_course_body') }}</p>
             @endif
         </section>
 
-        @if (count($units))
+        @if (count($lessons))
             <section aria-labelledby="course-path" class="flex flex-col gap-3">
                 <x-course.heading id="course-path" size="minor">{{ __('course.path_heading') }}</x-course.heading>
-                <x-course.path :units="$units" />
+                <x-course.path :lessons="$lessons" />
             </section>
         @endif
     </div>

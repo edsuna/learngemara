@@ -11,6 +11,8 @@
 @php
     $look = match ($variant) {
         'outline' => 'border-2 border-ink text-ink hover:bg-ink hover:text-card focus-visible:outline-ink',
+        // On an ink surface, such as a video's end screen.
+        'outline-light' => 'border-2 border-card text-card hover:bg-card hover:text-ink focus-visible:outline-card',
         'accent' => 'bg-ruling text-ink hover:opacity-90 focus-visible:outline-card',
         default => 'bg-ink text-card hover:opacity-90 focus-visible:outline-ink',
     };

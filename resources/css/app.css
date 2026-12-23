@@ -74,6 +74,23 @@
     --mark-color: var(--color-ruling);
 }
 
+/* A lesson's video: as wide as the page's content, but never taller than the window,
+   so the whole video fits once scrolled to (LESSON-01, LESSON-08). */
+@utility max-w-video {
+    max-width: calc(100svh * 16 / 9);
+}
+
+/* The course page's list of lessons scrolls in its own box (MYCOURSE-08). On a phone
+   it is at most 60% of the window, so part of the page always shows beside it; beside
+   the heading on a wide screen it fills the window under the top bar. */
+@utility max-h-lessons {
+    max-height: 60svh;
+
+    @media (width >= 64rem) {
+        max-height: max(20rem, calc(100svh - 14rem));
+    }
+}
+
 /* A question draws its own open and close sign. */
 [data-question] > summary {
     list-style: none;

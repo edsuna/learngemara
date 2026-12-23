@@ -1,26 +1,27 @@
 @extends('layouts.course')
 
-{{-- Feedback after the last exercise (LESSON-05). It takes lesson, items
-     (question, answer, model), courseUrl, streak and sample: "Review your answers". --}}
+{{-- Review your answers, after the last exercise (LESSON-05). It takes lesson, items
+     (question, kind, right, answer, correctOption, model), courseUrl, streak and
+     sample. Fewer and smaller words than a lesson, and a mark on every result. --}}
 
 @section('title', __('course.feedback_heading'))
 
 @section('main')
-    <div class="flex flex-col gap-6 py-6 sm:py-12">
-        <header class="flex flex-col items-start gap-3">
+    <div class="flex flex-col gap-5 py-6 sm:py-10">
+        <header class="flex flex-col items-start gap-2">
             @if ($sample)
                 <x-course.sample />
             @endif
-            <p class="text-sm font-semibold uppercase tracking-wide">{{ __('course.lesson_place', ['unit' => $lesson['unit'], 'lesson' => $lesson['number']]) }}</p>
-            <x-course.heading level="h1" size="page">{{ __('course.feedback_heading') }}</x-course.heading>
+            <p class="text-sm font-semibold uppercase tracking-wide">{{ __('course.lesson_place', ['lesson' => $lesson['number']]) }}</p>
+            <x-course.heading level="h1" size="minor">{{ __('course.feedback_heading') }}</x-course.heading>
         </header>
 
         @foreach ($items as $item)
-            <x-course.compare :question="$item['question']" :answer="$item['answer']" :model="$item['model']" />
+            <x-course.review-item :question="$item['question']" :kind="$item['kind']" :right="$item['right'] ?? null" :answer="$item['answer'] ?? null" :correct-option="$item['correctOption'] ?? null" :model="$item['model'] ?? null" />
         @endforeach
 
         <x-course.panel tone="wash" class="flex flex-col items-start gap-4">
-            <p data-lesson-done class="font-display text-2xl font-extrabold">{{ __('course.lesson_done') }}</p>
+            <p data-lesson-done class="inline-flex items-center gap-2 font-display text-2xl font-extrabold"><x-course.sign kind="check" class="size-7" />{{ __('course.lesson_done') }}</p>
             <x-course.button :href="$courseUrl" data-main-action arrow>{{ __('course.back_to_course') }}</x-course.button>
         </x-course.panel>
     </div>

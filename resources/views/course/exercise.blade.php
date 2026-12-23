@@ -1,8 +1,10 @@
 @extends('layouts.course')
 
-{{-- One exercise at a time (LESSON-02). It takes lesson, exercise (type, question,
-     options and correct for a choice), number, total, backUrl, nextUrl (null on
-     the last), submitUrl, streak and sample. The last exercise submits. --}}
+{{-- One exercise at a time (LESSON-02). It takes lesson, exercise (type, question;
+     options and correct for a choice; example and note for a written answer), number,
+     total, backUrl, nextUrl (null on the last), submitUrl, streak and sample. The last
+     exercise submits. The first lesson adds two kinds: stage of life and the pledge
+     (LESSON-06). --}}
 
 @section('title', $lesson['title'])
 
@@ -28,11 +30,19 @@
         <section data-exercise class="flex flex-col gap-4">
             <x-course.heading id="exercise-question" size="section">{{ $exercise['question'] }}</x-course.heading>
 
-            @if ($exercise['type'] === 'choice')
-                <x-course.choice :options="$exercise['options']" :correct="$exercise['correct'] ?? null" :picked="$exercise['picked'] ?? null" labelledby="exercise-question" />
-            @else
-                <x-course.answer-box :kind="$exercise['type']" />
-            @endif
+            @switch($exercise['type'])
+                @case('choice')
+                    <x-course.choice :options="$exercise['options']" :correct="$exercise['correct'] ?? null" :picked="$exercise['picked'] ?? null" labelledby="exercise-question" />
+                    @break
+                @case('stage')
+                    <x-course.life-stage />
+                    @break
+                @case('pledge')
+                    <x-course.pledge />
+                    @break
+                @default
+                    <x-course.answer-box :kind="$exercise['type']" :example="$exercise['example'] ?? null" :note="$exercise['note'] ?? null" />
+            @endswitch
         </section>
 
         <div class="flex flex-wrap items-center gap-4">

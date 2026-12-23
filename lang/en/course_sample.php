@@ -2,8 +2,8 @@
 
 // SAMPLE ONLY. Invented content that fills the course screens click-through at
 // /screens so the design can be reviewed (docs/spec/course-screens.md). None of
-// it is David's: the real units, lessons, exercises and model answers do not
-// exist yet. No real page may show anything from this file (MYCOURSE-04).
+// it is David's: the real lessons, exercises and model answers do not exist yet.
+// No real page may show anything from this file (MYCOURSE-04).
 
 return [
 
@@ -11,29 +11,27 @@ return [
 
     'streak' => '5',
 
-    // The course path, in order. Titles follow the draft course map; the
-    // paragraphs are placeholders.
-    'units' => [
-        ['title' => 'What the Gemara is teaching', 'about' => 'Sample paragraph: the six kinds of din, and why a case is law.'],
-        ['title' => 'Read the case, tell the story', 'about' => 'Sample paragraph: where a case starts and ends, and the story inside it.'],
-        ['title' => 'The din type and the act', 'about' => 'Sample paragraph: naming the din and the act it rules on.'],
-        ['title' => 'The input conditions', 'about' => 'Sample paragraph: the eight questions that shape a ruling.'],
-    ],
+    // The name in the click-through's signed-in top bar (SCREENS-08).
+    'student_name' => 'Sample student',
+
+    // The 25 lessons of the course page (2026-12-22). Numbered, with no invented
+    // titles: the real titles are David's.
+    'lesson_title' => 'Sample lesson :number',
+    'lesson_about' => 'Sample paragraph: what this lesson covers.',
 
     'lessons' => [
 
-        // The first lesson. Its exercises are set by the course design, in
+        // The first lesson. Its questions are set by the course design, in
         // lang/en/course.php.
         'intro' => [
-            'unit' => 1,
             'number' => 1,
             'title' => 'Sample lesson: welcome to the method',
             'text' => 'Sample text: what this course will ask of you each day, and what you will be able to do at the end of it.',
         ],
 
+        // The lesson the student is at on the sample course page.
         'sample' => [
-            'unit' => 3,
-            'number' => 3,
+            'number' => 8,
             'title' => 'Sample lesson: finding the act',
             'text' => 'Sample text: every din rules on an act. Sometimes the Mishnah names it; sometimes you restate an object as the act done with it.',
             'exercises' => [
@@ -42,6 +40,8 @@ return [
                     'question' => 'Sample question: which of these is an act?',
                     'options' => ['Sample option: an ox', 'Sample option: goring', 'Sample option: a field', 'Sample option: Shabbat'],
                     'correct' => 1,
+                    // What the sample review shows as picked.
+                    'sample_picked' => 1,
                 ],
                 [
                     'type' => 'short',

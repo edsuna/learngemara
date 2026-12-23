@@ -1,6 +1,6 @@
 {{-- A multiple-choice exercise. Picking an option shows at once, with no script,
-     whether it is correct: a word in a colored tag, so color is never the only sign
-     (LESSON-03). A self-check has no right answer, so it shows no verdict. The
+     whether it is correct: a mark and a word in a colored tag, so color is never the
+     only sign (LESSON-03). A self-check has no right answer, so it shows no verdict. The
      click-through can show an option already picked. --}}
 @props(['options', 'correct' => null, 'picked' => null, 'name' => 'choice', 'labelledby' => null])
 
@@ -14,7 +14,7 @@
                     $right = $i === $correct;
                     $look = $right ? 'bg-act' : 'bg-ruling';
                 @endphp
-                <span data-verdict="{{ $right ? 'right' : 'wrong' }}" class="hidden rounded-mark px-2 py-0.5 text-sm font-semibold text-ink peer-checked:inline-flex {{ $look }}">{{ $right ? __('course.answer_right') : __('course.answer_wrong') }}</span>
+                <span data-verdict="{{ $right ? 'right' : 'wrong' }}" class="hidden items-center gap-1.5 rounded-mark px-2 py-0.5 text-sm font-semibold text-ink peer-checked:inline-flex {{ $look }}"><x-course.sign :kind="$right ? 'check' : 'cross'" class="size-4" />{{ $right ? __('course.answer_right') : __('course.answer_wrong') }}</span>
             @endif
         </label>
     @endforeach

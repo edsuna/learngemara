@@ -122,14 +122,14 @@ class EnrollmentController extends Controller
         }
 
         // The template the click-through also draws (docs/spec/course-screens.md).
-        // No lesson or unit exists yet, so there is nothing to start and no path:
-        // the page says the first lesson opens here soon (MYCOURSE-01, MYCOURSE-04).
-        // The goal is the first lesson's and the finished page's, never this page's
+        // No lesson exists yet, so there is nothing to start and no list: the page
+        // says the first lesson opens here soon (MYCOURSE-01, MYCOURSE-04). The goal
+        // is the first lesson's and the finished page's, never this page's
         // (MYCOURSE-05).
         return view('course.my-course', [
             'started' => false,
             'startUrl' => null,
-            'units' => [],
+            'lessons' => [],
             'streak' => null,
             'sample' => false,
         ]);
