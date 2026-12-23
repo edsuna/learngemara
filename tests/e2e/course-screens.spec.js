@@ -10,6 +10,9 @@ import { test, expect } from '@playwright/test';
  * The click-through answers only with the setting course.screens on. The test
  * server started by playwright.config.js turns it on; a server already running on
  * port 8000 without it fails these tests with "not found".
+ *
+ * The three tests tagged @watch are the first three of the test plan, for running
+ * in a visible browser: npx playwright test --config playwright.watch.config.js
  */
 const COURSE = 'http://course.localhost:8000';
 const PHONE = { width: 390, height: 844 };
@@ -19,12 +22,16 @@ const SCREENS = [
     '/screens',
     '/screens/my-course/not-started',
     '/screens/my-course/in-progress',
-    '/screens/lesson/intro',
+    '/screens/my-course/watched',
+    '/screens/lesson/sample',
+    '/screens/lesson/sample/layout-two',
+    '/screens/lesson/sample/layout-two/ended',
     '/screens/lesson/intro/exercise/1',
     '/screens/lesson/intro/exercise/2',
     '/screens/lesson/intro/exercise/3',
+    '/screens/lesson/intro/exercise/4',
+    '/screens/lesson/intro/exercise/5',
     '/screens/lesson/intro/feedback',
-    '/screens/lesson/sample',
     '/screens/lesson/sample/exercise/1',
     '/screens/lesson/sample/exercise/1?picked=1',
     '/screens/lesson/sample/exercise/1?picked=0',
@@ -35,6 +42,8 @@ const SCREENS = [
     '/screens/finished/no-goal',
 ];
 const LAPTOP = { width: 1366, height: 650 };
+/** The sample course page in progress: lesson 8 is current, lesson 6's exercises are not done. */
+const CURRENT = 8;
 
 /** A theme color as the browser computes it, for comparing with what an element shows. */
 const themeColor = (page, name) => page.evaluate((colorName) => {
@@ -83,6 +92,80 @@ const contrastOf = (locator) => locator.first().evaluate((element) => {
     return (Math.max(text, background) + 0.05) / (Math.min(text, background) + 0.05);
 });
 
+test.describe('The test plan\'s first three, to watch (spec)', () => {
+    test.use({ viewport: COMPUTER });
+
+    test('MYCOURSE-08 the lesson list scrolls in its own box and opens where I am', { tag: '@watch' }, async ({ page }) => {
+        await open(page, '/screens/my-course/in-progress');
+        const box = page.locator('[data-lessons]');
+        const current = page.locator(`[data-lesson="${CURRENT}"]`);
+
+        // The box scrolls, and it opened with the lesson I am at on top.
+        const sizes = await box.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight, top: el.scrollTop, overflow: getComputedStyle(el).overflowY }));
+        expect(sizes.scroll, 'the list does not scroll inside its own box').toBeGreaterThan(sizes.client);
+        expect(['auto', 'scroll']).toContain(sizes.overflow);
+        expect(sizes.top, 'the box did not scroll to where I am').toBeGreaterThan(0);
+        const boxTop = (await box.boundingBox()).y;
+        const currentTop = (await current.boundingBox()).y;
+        expect(Math.abs(currentTop - boxTop), 'the lesson I am at is not at the top of the box').toBeLessThanOrEqual(16);
+        await expect(current.locator('[data-lesson-label]')).toBeVisible();
+
+        // The watched lessons are above it, by scrolling up.
+        await expect(page.locator('[data-lesson="1"]')).not.toBeInViewport();
+        await box.evaluate((el) => el.scrollTo(0, 0));
+        await expect(page.locator('[data-lesson="1"]')).toBeInViewport();
+
+        // Opening the page scrolled the box, never the page.
+        await open(page, '/screens/my-course/in-progress');
+        expect(await page.evaluate(() => window.scrollY), 'the page itself scrolled').toBe(0);
+
+        // The keyboard reaches the box and scrolls it.
+        const before = await box.evaluate((el) => el.scrollTop);
+        await box.focus();
+        await expect(box).toBeFocused();
+        await page.keyboard.press('PageDown');
+        await expect.poll(() => box.evaluate((el) => el.scrollTop), 'the keyboard does not scroll the box').toBeGreaterThan(before);
+    });
+
+    test('MYCOURSE-09 a lesson watched with its exercises not done keeps You are here', { tag: '@watch' }, async ({ page }) => {
+        await open(page, '/screens/my-course/watched');
+        const current = page.locator(`[data-lesson="${CURRENT}"]`);
+        await current.scrollIntoViewIfNeeded();
+        await expect(current.locator('[data-lesson-label]')).toHaveText('You are here');
+        await expect(current.locator('a[data-review]')).toHaveText('Review');
+        await expect(current.locator('a[data-exercises]')).toHaveText('Do the exercises');
+
+        const next = page.locator(`[data-lesson="${CURRENT + 1}"]`);
+        await expect(next.locator('a[data-open]')).toHaveText(/Open/);
+        await expect(page.locator(`[data-lesson="${CURRENT + 2}"] a`)).toHaveCount(0);
+
+        await page.locator('main a[data-start]').click();
+        await expect(page).toHaveURL(COURSE + '/screens/lesson/sample/exercise/1');
+    });
+
+    test('LESSON-10 layout two shows an end screen on the video', { tag: '@watch' }, async ({ page }) => {
+        await open(page, '/screens/lesson/sample/layout-two');
+        await expect(page.locator('[data-video-end]')).toHaveCount(0);
+        await expect(page.locator('main a[data-start-exercises]')).toBeVisible();
+
+        await open(page, '/screens/lesson/sample/layout-two/ended');
+        const slot = await page.locator('[data-video-slot]').boundingBox();
+        for (const control of ['a[data-go-exercises]', 'a[data-rewatch]']) {
+            const box = await page.locator(control).boundingBox();
+            expect(box.y >= slot.y && box.y + box.height <= slot.y + slot.height, `${control} is not on the video`).toBe(true);
+        }
+
+        await page.locator('a[data-rewatch]').click();
+        await expect(page).toHaveURL(COURSE + '/screens/lesson/sample/layout-two');
+        await expect(page.locator('[data-video-end]')).toHaveCount(0);
+
+        await page.goBack();
+        await page.locator('a[data-go-exercises]').click();
+        await expect(page).toHaveURL(COURSE + '/screens/lesson/sample/exercise/1');
+        await expect(page.locator('[data-step]')).toHaveText('Question 1 of 3');
+    });
+});
+
 test.describe('The click-through (spec)', () => {
     test('SCREENS-01 every screen listed opens for a guest, visibly marked sample', async ({ page }) => {
         await open(page, '/screens');
@@ -94,6 +177,24 @@ test.describe('The click-through (spec)', () => {
             await expect(page.locator('[data-sample]'), `${path} is not marked sample`).toBeVisible();
             await expect(page).not.toHaveURL(/sign-in/);
         }
+    });
+
+    test('SCREENS-08 the click-through top bar looks signed in: Sign out does nothing, My course stays in the click-through', async ({ page }) => {
+        await open(page, '/screens/lesson/sample');
+        const nav = page.locator('nav');
+        await expect(nav.locator('[data-sample-student]')).toBeVisible();
+        await expect(nav.locator('[data-sample-tag]')).toBeVisible();
+        await expect(nav.getByText('Sign in', { exact: true })).toHaveCount(0);
+
+        await nav.locator('button[data-sample-sign-out]').click();
+        await expect(page).toHaveURL(COURSE + '/screens/lesson/sample');
+
+        await nav.locator('a[data-sample-my-course]').click();
+        await expect(page).toHaveURL(COURSE + '/screens/my-course/in-progress');
+
+        await open(page, '/');
+        await expect(page.locator('nav [data-sample-student]')).toHaveCount(0);
+        await expect(page.locator('nav').getByText('Sign in', { exact: true })).toBeVisible();
     });
 });
 
@@ -119,52 +220,77 @@ test.describe('The course screens on a phone (spec)', () => {
         expect(text.y).toBeGreaterThanOrEqual(slot.y + slot.height - 1);
     });
 
-    test('LESSON-05 on a phone my answer sits above the model answer', async ({ page }) => {
-        await open(page, '/screens/lesson/sample/feedback');
-        const item = page.locator('[data-feedback-item]').first();
-        const mine = await item.locator('[data-your-answer]').boundingBox();
-        const model = await item.locator('[data-model-answer]').boundingBox();
-        expect(model.y).toBeGreaterThanOrEqual(mine.y + mine.height - 1);
+    test('MYCOURSE-08 on a phone the lesson box and the page do not fight', async ({ page }) => {
+        await open(page, '/screens/my-course/in-progress');
+        const box = page.locator('[data-lessons]');
+        const height = (await box.boundingBox()).height;
+        expect(height, 'the lesson box is taller than two thirds of the window').toBeLessThanOrEqual(PHONE.height * 2 / 3);
+        expect(await styleOf(box, 'overscrollBehaviorY'), 'scrolling cannot carry on to the page').toBe('auto');
+
+        // Scroll the box to its end, then keep scrolling over it: the page scrolls on.
+        await box.scrollIntoViewIfNeeded();
+        await box.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        const pageBefore = await page.evaluate(() => window.scrollY);
+        const where = await box.boundingBox();
+        await page.mouse.move(where.x + where.width / 2, where.y + where.height / 2);
+        await page.mouse.wheel(0, 300);
+        await expect.poll(() => page.evaluate(() => window.scrollY), 'scrolling stops at the end of the box').toBeGreaterThan(pageBefore);
     });
 });
 
 test.describe('The course screens on a computer (spec)', () => {
     test.use({ viewport: COMPUTER });
 
-    test('LESSON-01 on a computer the lesson text sits beside the video', async ({ page }) => {
-        await open(page, '/screens/lesson/sample');
-        const slot = await page.locator('[data-video-slot]').boundingBox();
-        const text = await page.locator('[data-lesson-text]').boundingBox();
-        // Side by side: they share height on the page, and one starts where the other ends.
-        expect(text.y).toBeLessThan(slot.y + slot.height);
-        const apart = text.x >= slot.x + slot.width - 1 || slot.x >= text.x + text.width - 1;
-        expect(apart, 'the text and the video overlap or stack').toBe(true);
+    test('LESSON-01 on a computer the video is large and the lesson text sits under it', async ({ page }) => {
+        for (const path of ['/screens/lesson/sample', '/screens/lesson/sample/layout-two']) {
+            await open(page, path);
+            const main = await page.locator('main').boundingBox();
+            const slot = await page.locator('[data-video-slot]').boundingBox();
+            const text = await page.locator('[data-lesson-text]').boundingBox();
+            expect(text.y, `${path}: the text is not under the video`).toBeGreaterThanOrEqual(slot.y + slot.height - 1);
+            expect(slot.width, `${path}: the video is not large`).toBeGreaterThan(main.width * 0.6);
+        }
     });
 
-    test('MYCOURSE-03 done, current and not-started units each look different', async ({ page }) => {
+    test('MYCOURSE-03 watched, You are here and later lessons each look different', async ({ page }) => {
         await open(page, '/screens/my-course/in-progress');
-        const backgroundOf = (state) => styleOf(page.locator(`[data-unit-state="${state}"]`), 'backgroundColor');
-        const looks = new Set([await backgroundOf('done'), await backgroundOf('current'), await backgroundOf('ahead')]);
-        expect(looks.size, 'two unit states share a color').toBe(3);
+        const backgroundOf = (state) => styleOf(page.locator(`[data-lesson-state="${state}"]`), 'backgroundColor');
+        const looks = new Set([await backgroundOf('watched'), await backgroundOf('current'), await backgroundOf('later')]);
+        expect(looks.size, 'two lesson states share a color').toBe(3);
+        // More than color: You are here is said in words.
+        await expect(page.locator('[data-lesson-state="current"] [data-lesson-label]')).toHaveText('You are here');
     });
 
-    test('MYCOURSE-06 the course path is compact, its text at its size', async ({ page }) => {
+    test('MYCOURSE-06 the lesson list is compact, its text at its size, no button on a row of its own', async ({ page }) => {
         await open(page, '/screens/my-course/in-progress');
-        const units = page.locator('[data-unit]');
-        const count = await units.count();
-        expect(count).toBeGreaterThan(1);
+        const lessons = page.locator('[data-lesson]');
+        const count = await lessons.count();
+        expect(count).toBe(25);
         for (let i = 0; i < count; i++) {
-            const unit = units.nth(i);
-            expect(parseFloat(await styleOf(unit, 'paddingTop')), `unit ${i + 1} padding above`).toBeLessThanOrEqual(16);
-            expect(parseFloat(await styleOf(unit, 'paddingBottom')), `unit ${i + 1} padding below`).toBeLessThanOrEqual(16);
-            expect(parseFloat(await styleOf(unit.locator('h3'), 'fontSize')), `unit ${i + 1} title size`).toBeGreaterThanOrEqual(20);
-            expect(parseFloat(await styleOf(unit.locator('p').last(), 'fontSize')), `unit ${i + 1} text size`).toBeGreaterThanOrEqual(16);
+            const lesson = lessons.nth(i);
+            expect(parseFloat(await styleOf(lesson, 'paddingTop')), `lesson ${i + 1} padding above`).toBeLessThanOrEqual(16);
+            expect(parseFloat(await styleOf(lesson, 'paddingBottom')), `lesson ${i + 1} padding below`).toBeLessThanOrEqual(16);
+            expect(parseFloat(await styleOf(lesson.locator('h3'), 'fontSize')), `lesson ${i + 1} title size`).toBeGreaterThanOrEqual(18);
             if (i > 0) {
-                const before = await units.nth(i - 1).boundingBox();
-                const box = await unit.boundingBox();
-                expect(box.y - (before.y + before.height), `space above unit ${i + 1}`).toBeLessThanOrEqual(8);
+                const before = await lessons.nth(i - 1).boundingBox();
+                const box = await lesson.boundingBox();
+                expect(box.y - (before.y + before.height), `space above lesson ${i + 1}`).toBeLessThanOrEqual(8);
+            }
+            // Every button sits on the title's line.
+            const title = await lesson.locator('h3').boundingBox();
+            const buttons = lesson.locator('a');
+            for (let b = 0; b < await buttons.count(); b++) {
+                const button = await buttons.nth(b).boundingBox();
+                const overlap = Math.min(title.y + title.height, button.y + button.height) - Math.max(title.y, button.y);
+                expect(overlap, `lesson ${i + 1}: a button sits on a row of its own`).toBeGreaterThan(0);
             }
         }
+        const about = page.locator('[data-lesson-state="later"] [data-lesson-about]').first();
+        expect(parseFloat(await styleOf(about, 'fontSize')), 'the lesson text shrank').toBeGreaterThanOrEqual(16);
+
+        const watched = await page.locator('[data-lesson-state="watched"]').first().boundingBox();
+        const later = await page.locator('[data-lesson-state="later"]').first().boundingBox();
+        expect(watched.height, 'a watched lesson is not shorter than a later one').toBeLessThan(later.height);
     });
 
     test('LESSON-05 the example answer is not in a correct color, and my answer is no box to type in', async ({ page }) => {
@@ -184,25 +310,42 @@ test.describe('The course screens on a computer (spec)', () => {
         }
     });
 
-    test('LESSON-05 on a computer my answer and the model answer sit side by side', async ({ page }) => {
+    test('LESSON-05 the review uses smaller words than a lesson, and Answered and Correct look different', async ({ page }) => {
+        await open(page, '/screens/lesson/sample');
+        const lessonText = parseFloat(await styleOf(page.locator('[data-lesson-text] p'), 'fontSize'));
+        const lessonTitle = parseFloat(await styleOf(page.locator('main h1'), 'fontSize'));
+
         await open(page, '/screens/lesson/sample/feedback');
-        const item = page.locator('[data-feedback-item]').first();
-        const mine = await item.locator('[data-your-answer]').boundingBox();
-        const model = await item.locator('[data-model-answer]').boundingBox();
-        expect(model.y).toBeLessThan(mine.y + mine.height);
-        expect(Math.abs(model.x - mine.x)).toBeGreaterThan(mine.width / 2);
+        expect(parseFloat(await styleOf(page.locator('[data-your-answer]'), 'fontSize')), 'my answer is not smaller than a lesson text').toBeLessThan(lessonText);
+        expect(parseFloat(await styleOf(page.locator('[data-model-answer]'), 'fontSize')), 'the example answer is not smaller than a lesson text').toBeLessThan(lessonText);
+        expect(parseFloat(await styleOf(page.locator('main h1'), 'fontSize')), 'the review heading is not smaller than a lesson title').toBeLessThan(lessonTitle);
+
+        // Without color: another word and another drawing.
+        const right = page.locator('[data-result="right"]');
+        const answered = page.locator('[data-result="answered"]').first();
+        await expect(right.locator('[data-sign="check"]')).toBeVisible();
+        await expect(answered.locator('[data-sign="answered"]')).toBeVisible();
+        expect(await right.locator('[data-result-word]').innerText()).not.toBe(await answered.locator('[data-result-word]').innerText());
+        const drawing = (locator) => locator.evaluate((el) => el.innerHTML);
+        expect(await drawing(right.locator('[data-sign]'))).not.toBe(await drawing(answered.locator('[data-sign]')));
+        await expect(page.locator('[data-lesson-done] [data-sign="check"]')).toBeVisible();
     });
 });
 
 test.describe('A lesson on a laptop (spec)', () => {
     test.use({ viewport: LAPTOP });
 
-    test('LESSON-08 the title, the video, the text and the start button fit without scrolling', async ({ page }) => {
-        await open(page, '/screens/lesson/sample');
-        expect(await page.evaluate(() => window.scrollY)).toBe(0);
-        for (const [what, selector] of [['title', 'main h1'], ['video', '[data-video-slot]'], ['text', '[data-lesson-text]'], ['start button', 'main [data-main-action]']]) {
-            const box = await page.locator(selector).first().boundingBox();
-            expect(box.y + box.height, `the ${what} runs below the screen`).toBeLessThanOrEqual(LAPTOP.height);
+    test('LESSON-08 the title, the video and the button under it fit without scrolling', async ({ page }) => {
+        for (const [path, parts] of [
+            ['/screens/lesson/sample', [['title', 'main h1'], ['video', '[data-video-slot]'], ['start button', 'main a[data-start-exercises]']]],
+            ['/screens/lesson/sample/layout-two/ended', [['title', 'main h1'], ['video', '[data-video-slot]'], ['Go to the exercises', 'a[data-go-exercises]'], ['Rewatch', 'a[data-rewatch]']]],
+        ]) {
+            await open(page, path);
+            expect(await page.evaluate(() => window.scrollY)).toBe(0);
+            for (const [what, selector] of parts) {
+                const box = await page.locator(selector).first().boundingBox();
+                expect(box.y + box.height, `${path}: the ${what} runs below the screen`).toBeLessThanOrEqual(LAPTOP.height);
+            }
         }
     });
 });
@@ -210,7 +353,7 @@ test.describe('A lesson on a laptop (spec)', () => {
 test.describe('Doing a lesson (spec)', () => {
     test('LESSON-02 back and next move one exercise at a time', async ({ page }) => {
         await open(page, '/screens/lesson/sample');
-        await page.locator('main [data-main-action]').click();
+        await page.locator('main a[data-start-exercises]').click();
         await expect(page).toHaveURL(COURSE + '/screens/lesson/sample/exercise/1');
         await expect(page.locator('[data-exercise]')).toHaveCount(1);
 
@@ -241,11 +384,14 @@ test.describe('Doing a lesson (spec)', () => {
         await expect(right).toBeVisible();
         await expect(wrong).toBeHidden();
 
-        // More than color: the two verdicts read differently.
+        // More than color: the two verdicts read differently and carry different marks.
         const rightWords = (await right.innerText()).trim();
         const wrongWords = (await wrong.innerText()).trim();
         expect(rightWords.length).toBeGreaterThan(0);
         expect(rightWords).not.toBe(wrongWords);
+        await expect(right.locator('[data-sign="check"]')).toBeVisible();
+        await wrongOption.click();
+        await expect(wrong.locator('[data-sign="cross"]')).toBeVisible();
     });
 
     test('LESSON-03 the click-through shows a correct and a wrong answer picked', async ({ page }) => {
@@ -280,6 +426,37 @@ test.describe('Doing a lesson (spec)', () => {
         }
     });
 
+    test('LESSON-06 the stage of life shows its Other box only when Other is picked', async ({ page }) => {
+        await open(page, '/screens/lesson/intro/exercise/1');
+        const other = page.locator('[data-life-stage] input[type="text"]');
+        await expect(other).toBeHidden();
+        await page.locator('[data-life-stage] input[value="other"]').check();
+        await expect(other).toBeVisible();
+        await other.fill('Kollel');
+        await page.locator('[data-life-stage] input[value="student"]').check();
+        await expect(other).toBeHidden();
+    });
+
+    test('LESSON-06 the first lesson cannot finish until the pledge is ticked', async ({ page }) => {
+        await open(page, '/screens/lesson/intro/exercise/5');
+        await page.locator('main form button[type="submit"]').click();
+        await expect(page).toHaveURL(COURSE + '/screens/lesson/intro/exercise/5');
+        await page.locator('main input[type="checkbox"]').check();
+        await page.locator('main form button[type="submit"]').click();
+        await expect(page).toHaveURL(COURSE + '/screens/lesson/intro/feedback');
+        await expect(page.locator('[data-lesson-done]')).toBeVisible();
+    });
+
+    test('LESSON-11 the sugya example goes away when I type', async ({ page }) => {
+        await open(page, '/screens/lesson/intro/exercise/3');
+        const box = page.locator('main input[type="text"]');
+        await expect(box).toHaveAttribute('placeholder', 'For example: Moed Katan, daf bet, amud alef');
+        expect(await box.evaluate((el) => el.matches(':placeholder-shown'))).toBe(true);
+        await expect(box).toHaveValue('');
+        await box.fill('B');
+        expect(await box.evaluate((el) => el.matches(':placeholder-shown')), 'the example still shows').toBe(false);
+    });
+
     test('LESSON-05 submitting the last exercise leads to the feedback screen', async ({ page }) => {
         await open(page, '/screens/lesson/sample/exercise/3');
         await page.locator('main textarea').fill('My own words');
@@ -290,7 +467,7 @@ test.describe('Doing a lesson (spec)', () => {
 });
 
 test.describe('The click-through meets the accessibility checks (spec)', () => {
-    // Each test opens all 17 screens; at one worker a page takes about 1.5s, so the
+    // Each test opens all 22 screens; at one worker a page takes about 1.5s, so the
     // 30s default is too short. What the tests check is unchanged.
     test.setTimeout(120000);
 
@@ -338,7 +515,8 @@ test.describe('The click-through meets the accessibility checks (spec)', () => {
     test('SCREENS-07 text meets 4.5 to 1 contrast on every screen, its boxes and panels', async ({ page }) => {
         const samples = [
             'h1', 'main p', 'main a[href]', 'main button', '[data-sample]', '[data-lesson-place]', '[data-step]',
-            '[data-goal]', '[data-unit]', '[data-unit-state]', '[data-your-answer]', '[data-model-answer]',
+            '[data-goal]', '[data-lesson]', '[data-lesson-label]', '[data-lesson-about]', '[data-your-answer]', '[data-model-answer]',
+            '[data-result-word]', '[data-goal-note]', '[data-video-end] a', '[data-sample-student]', '[data-sample-tag]',
             '[data-lesson-done]', '[data-streak]', 'main label', 'footer a',
         ];
         for (const path of SCREENS) {

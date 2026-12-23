@@ -20,9 +20,12 @@ use Tests\TestCase;
  * lang/en/course_sample.php, apart from the course's own wording in
  * lang/en/course.php, so a test can prove no sample wording reaches a real page.
  *
- * The sample has two lessons: "intro" (the first lesson, two exercises) and
- * "sample" (a later lesson, three exercises: multiple choice, short answer, in
- * your own words). Neither has a video, so both show the empty frame.
+ * The sample has two lessons: "intro" (the first lesson, five questions) and
+ * "sample" (lesson 8, three exercises: multiple choice, short answer, in your
+ * own words). Neither has a video, so both show the empty frame. The course page
+ * lists 25 sample lessons: in progress, lessons 1 to 7 are watched (lesson 6
+ * with its exercises not done) and lesson 8 is current; in the "watched" state
+ * lesson 8 is watched too, its exercises not done, and lesson 9 can be opened.
  *
  * Layout on a computer against a phone, keyboard reach and contrast need a
  * browser: tests/e2e/course-screens.spec.js holds those halves.
@@ -40,12 +43,16 @@ class CourseScreensTest extends TestCase
     private const CLICK_THROUGH = [
         '/screens/my-course/not-started',
         '/screens/my-course/in-progress',
-        '/screens/lesson/intro',
+        '/screens/my-course/watched',
+        '/screens/lesson/sample',
+        '/screens/lesson/sample/layout-two',
+        '/screens/lesson/sample/layout-two/ended',
         '/screens/lesson/intro/exercise/1',
         '/screens/lesson/intro/exercise/2',
         '/screens/lesson/intro/exercise/3',
+        '/screens/lesson/intro/exercise/4',
+        '/screens/lesson/intro/exercise/5',
         '/screens/lesson/intro/feedback',
-        '/screens/lesson/sample',
         '/screens/lesson/sample/exercise/1',
         '/screens/lesson/sample/exercise/1?picked=1',
         '/screens/lesson/sample/exercise/1?picked=0',
@@ -75,7 +82,16 @@ class CourseScreensTest extends TestCase
         'views/components/course/path.blade.php',
         'views/components/course/plain-page.blade.php',
         'views/components/course/sample.blade.php',
+        'views/components/course/sign.blade.php',
+        'views/components/course/review-item.blade.php',
+        'views/components/course/life-stage.blade.php',
+        'views/components/course/pledge.blade.php',
     ];
+
+    /** The sample course page in progress: 25 lessons, the current one, and the watched one whose exercises wait. */
+    private const LESSONS = 25;
+    private const CURRENT = 8;
+    private const NOT_PRACTICED = 6;
 
     protected function setUp(): void
     {
@@ -109,6 +125,28 @@ class CourseScreensTest extends TestCase
         return $this->part('~<main.*?</main>~s', $html, 'main part');
     }
 
+    /** Every lesson box on a course page, in order, as HTML. */
+    private function lessons(string $html): array
+    {
+        preg_match_all('~<li[^>]*data-lesson="\d+".*?</li>~s', $html, $found);
+
+        return $found[0];
+    }
+
+    private function stateOf(string $item): string
+    {
+        $this->assertSame(1, preg_match('~data-lesson-state="([a-z-]+)"~', $item, $state), 'a lesson has no state');
+
+        return $state[1];
+    }
+
+    /** The href of the first link carrying the attribute, or null. */
+    private function hrefOf(string $attribute, string $html): ?string
+    {
+        return preg_match('~<a[^>]*\b' . $attribute . '\b[^>]*>~', $html, $tag) && preg_match('~href="([^"]*)"~', $tag[0], $href)
+            ? $href[1] : null;
+    }
+
     private function enrolled(array $enrollment = []): User
     {
         return Enrollment::factory()->create($enrollment)->user->fresh();
@@ -122,6 +160,54 @@ class CourseScreensTest extends TestCase
 
         foreach (array_merge(self::CLICK_THROUGH, self::REAL) as $path) {
             $this->assertStringContainsString('href="' . self::COURSE . rtrim($path, '/') . '"', $index, "the index has no link to $path");
+        }
+
+        // One lesson screen stands for every lesson; the first lesson's own screen stays
+        // reachable, for its exercises' Back link, but is not listed (2026-12-22).
+        $this->assertStringNotContainsString('href="' . self::COURSE . '/screens/lesson/intro"', $index);
+        $this->screen('/screens/lesson/intro');
+    }
+
+    /** SCREENS-08 - Every click-through student screen shows the signed-in top bar, marked sample, with no Sign in. */
+    #[Test]
+    public function the_click_through_shows_the_signed_in_top_bar(): void
+    {
+        $this->assertGuest();
+
+        foreach (self::CLICK_THROUGH as $path) {
+            $nav = $this->part('~<nav.*?</nav>~s', $this->screen($path), "top bar on $path");
+
+            $student = $this->part('~<[^>]*data-sample-student[^>]*>.*?</span>\s*</span>~s', $nav, "sample name on $path");
+            $this->assertStringContainsString(e(__('course_sample.student_name')), $student, $path);
+            $tag = $this->part('~<[^>]*data-sample-tag[^>]*>.*?</[a-z]+>~s', $student, "sample mark on the name on $path");
+            $this->assertSame(__('course.sample_mark'), $this->readable($tag));
+
+            // My course opens the click-through's course page, never the real one.
+            $this->assertSame(self::COURSE . '/screens/my-course/in-progress', $this->hrefOf('data-sample-my-course', $nav), "My course on $path");
+            $this->assertStringNotContainsString('href="' . self::MY_COURSE . '"', $nav);
+
+            // Sign out sends nothing.
+            $out = $this->part('~<button[^>]*data-sample-sign-out[^>]*>.*?</button>~s', $nav, "Sign out on $path");
+            $this->assertStringContainsString('type="button"', $out);
+            $this->assertSame(__('course.sign_out'), $this->readable($out));
+            $this->assertStringNotContainsString('/logout"', $nav);
+
+            $this->assertStringNotContainsString(e(__('course.sign_in')), $nav, "$path offers Sign in");
+        }
+
+        // The list itself is not a student screen.
+        $this->assertStringNotContainsString('data-sample-student', $this->screen('/screens'));
+    }
+
+    /** SCREENS-08 - A real page keeps its top bar: Sign in for a guest, and no sample name. */
+    #[Test]
+    public function real_pages_keep_their_top_bar(): void
+    {
+        foreach (['/', '/privacy'] as $path) {
+            $nav = $this->part('~<nav.*?</nav>~s', $this->screen($path), "top bar on $path");
+            $this->assertStringContainsString(e(__('course.sign_in')), $nav, $path);
+            $this->assertStringNotContainsString('data-sample-student', $nav);
+            $this->assertStringNotContainsString('data-sample-sign-out', $nav);
         }
     }
 
@@ -161,6 +247,7 @@ class CourseScreensTest extends TestCase
             $this->get(self::COURSE . $path)->assertNotFound();
         }
         $this->post(self::COURSE . '/screens/lesson/sample/feedback')->assertNotFound();
+        $this->get(self::COURSE . '/screens/lesson/intro')->assertNotFound();
     }
 
     /** SCREENS-02 - The setting is off when nothing sets it. */
@@ -195,6 +282,7 @@ class CourseScreensTest extends TestCase
             $this->get(self::COURSE . $path)->assertOk();
         }
         $this->post(self::COURSE . '/screens/lesson/sample/feedback', ['answer' => 'anything'])->assertOk();
+        $this->post(self::COURSE . '/screens/lesson/intro/feedback', ['pledge' => '1'])->assertOk();
 
         $this->assertSame([], $queries, 'the click-through ran database queries');
     }
@@ -241,21 +329,36 @@ class CourseScreensTest extends TestCase
         $this->assertSame(__('course.my_course_started_heading'), $this->readable($this->part('~<h1[^>]*>.*?</h1>~s', $main, 'heading')));
         $this->assertStringNotContainsString(e(__('course.my_course_heading')), $main);
         $this->assertSame(1, substr_count($main, 'data-start'), 'there is not exactly one primary action');
-        $this->assertSame(__('course.continue_lesson'), $this->readable($this->part('~<a[^>]*data-start[^>]*>.*?</a>~s', $main, 'Continue learning')));
+        $continue = $this->part('~<a[^>]*data-start[^>]*>.*?</a>~s', $main, 'Continue learning');
+        $this->assertSame(__('course.continue_lesson'), $this->readable($continue));
+        // It opens the lesson I am at.
+        $this->assertSame(self::COURSE . '/screens/lesson/sample', $this->hrefOf('data-start', $continue));
     }
 
-    /** MYCOURSE-01 - The click-through, with a first lesson: one primary action, Start lesson 1. */
+    /** MYCOURSE-01 - The lesson I am at was watched and its exercises not done: Continue learning opens those exercises. */
     #[Test]
-    public function with_a_first_lesson_there_is_one_action_start_lesson_1(): void
+    public function after_watching_continue_learning_opens_the_exercises(): void
+    {
+        $main = $this->main($this->screen('/screens/my-course/watched'));
+        $continue = $this->part('~<a[^>]*data-start[^>]*>.*?</a>~s', $main, 'Continue learning');
+
+        $this->assertSame(__('course.continue_lesson'), $this->readable($continue));
+        $this->assertSame(self::COURSE . '/screens/lesson/sample/exercise/1', $this->hrefOf('data-start', $continue));
+    }
+
+    /** MYCOURSE-01 - The click-through, with a first lesson: one primary action, Start, which opens the first lesson. */
+    #[Test]
+    public function with_a_first_lesson_there_is_one_action_start(): void
     {
         $main = $this->main($this->screen('/screens/my-course/not-started'));
 
         $this->assertStringContainsString(e(__('course.my_course_heading')), $main);
         $this->assertStringContainsString(e(__('course.my_course_how')), $main);
         $this->assertSame(1, substr_count($main, 'data-start'), 'there is not exactly one start action');
-        $start = $this->part('~<a[^>]*data-start[^>]*>.*?</a>~s', $main, 'Start lesson 1');
-        $this->assertSame(__('course.start_lesson_1'), $this->readable($start));
-        $this->assertStringContainsString('data-button', $start, 'Start lesson 1 is not drawn by the shared button');
+        $start = $this->part('~<a[^>]*data-start[^>]*>.*?</a>~s', $main, 'Start');
+        $this->assertSame('Start', __('course.start_course'), 'the button reads Start (David, 2026-12-22)');
+        $this->assertSame(__('course.start_course'), $this->readable($start));
+        $this->assertStringContainsString('data-button', $start, 'Start is not drawn by the shared button');
         $this->assertStringContainsString('href="' . self::COURSE . '/screens/lesson/intro"', $start);
         $this->assertStringNotContainsString(e(__('course.my_course_body')), $main);
     }
@@ -270,7 +373,7 @@ class CourseScreensTest extends TestCase
             ->assertDontSee('data-goal', false);
 
         auth()->logout();
-        foreach (['/screens/my-course/not-started', '/screens/my-course/in-progress'] as $path) {
+        foreach (['/screens/my-course/not-started', '/screens/my-course/in-progress', '/screens/my-course/watched'] as $path) {
             $html = $this->screen($path);
             $this->assertStringNotContainsString('data-goal', $html, $path);
             $this->assertStringNotContainsString(e(__('course_sample.goal')), $html, $path);
@@ -304,51 +407,119 @@ class CourseScreensTest extends TestCase
         $this->assertStringNotContainsString('href="' . self::MY_COURSE . '"', $nav());
     }
 
-    /** MYCOURSE-03 - The sample path: every unit in order, each with a paragraph, states told apart in words, none locked. */
+    /** MYCOURSE-03 - The 25 sample lessons in order, no unit named; watched lessons are title-only with Review and an exercises button; later lessons cannot be opened. */
     #[Test]
-    public function the_sample_path_shows_every_unit_none_locked(): void
+    public function the_course_page_lists_every_lesson_in_order(): void
     {
         $main = $this->main($this->screen('/screens/my-course/in-progress'));
-        $units = __('course_sample.units');
-        $this->assertIsArray($units);
-        $this->assertGreaterThanOrEqual(3, count($units));
+        $items = $this->lessons($main);
+        $this->assertCount(self::LESSONS, $items, 'the course page does not list 25 lessons');
+        $this->assertDoesNotMatchRegularExpression('~\bunits?\b~i', $this->readable($main), 'a unit is named');
+        $this->assertStringNotContainsString('data-unit', $main);
+        $about = e(__('course_sample.lesson_about'));
 
-        preg_match_all('~<li[^>]*data-unit[^>]*>.*?</li>~s', $main, $found);
-        $this->assertCount(count($units), $found[0], 'the path does not show every unit');
-
-        $states = [];
-        foreach ($units as $i => $unit) {
-            $item = $found[0][$i];
-            $this->assertStringContainsString(e($unit['title']), $item, "unit $i is out of order or missing its title");
-            $this->assertStringContainsString(e($unit['about']), $item, "unit $i shows no paragraph");
-            $this->assertStringNotContainsString('<details', $item, 'the paragraph must be readable without clicking');
-            $this->assertSame(1, preg_match('~data-unit-state="(done|current|ahead)"~', $item, $state), "unit $i has no state");
-            $states[] = $state[1];
-            // Done and You are here are said in words too, not only in color; a unit not
-            // yet started carries no label at all (Avigail, 2026-12-22).
-            $labels = [e(__('course.unit_done')), e(__('course.unit_current'))];
-            if ($state[1] === 'ahead') {
-                foreach ($labels as $label) {
-                    $this->assertStringNotContainsString($label, $item, "unit $i, not started, carries a label");
-                }
-                $this->assertStringNotContainsString('data-unit-label', $item, "unit $i, not started, carries a label");
-            } else {
-                $this->assertSame(__('course.unit_' . $state[1]), $this->readable($this->part('~<[^>]*data-unit-label[^>]*>.*?</[a-z]+>~s', $item, "label of unit $i")));
-            }
-            $this->assertStringContainsString('href="' . self::COURSE . '/screens/lesson/sample"', $item, "unit $i does not open");
+        foreach ($items as $i => $item) {
+            $n = $i + 1;
+            $this->assertStringContainsString('data-lesson="' . $n . '"', $item, "lesson $n is out of order");
+            $this->assertStringContainsString(e(__('course_sample.lesson_title', ['number' => $n])), $item, "lesson $n has no title");
             $this->assertStringNotContainsStringIgnoringCase('locked', $item);
+            $this->assertStringNotContainsString('<details', $item, 'a paragraph must be readable without clicking');
+            $state = $this->stateOf($item);
+
+            if ($n < self::CURRENT) {
+                $this->assertSame('watched', $state, "lesson $n");
+                // Title only, no "Done" (2026-12-22): Review and an exercises button.
+                $this->assertStringNotContainsString($about, $item, "watched lesson $n shows its paragraph");
+                $this->assertStringNotContainsString('data-lesson-label', $item, "watched lesson $n carries a label");
+                $this->assertNotNull($this->hrefOf('data-review', $item), "watched lesson $n has no Review");
+                $this->assertNotNull($this->hrefOf('data-exercises', $item), "watched lesson $n has no exercises button");
+                $this->assertNull($this->hrefOf('data-open', $item), "watched lesson $n has Open");
+                $this->assertSame(__('course.review_lesson'), $this->readable($this->part('~<a[^>]*data-review[^>]*>.*?</a>~s', $item, 'Review')));
+            } elseif ($n === self::CURRENT) {
+                $this->assertSame('current', $state);
+                $this->assertSame(__('course.lesson_current'), $this->readable($this->part('~<[^>]*data-lesson-label[^>]*>.*?</[a-z]+>~s', $item, 'You are here')));
+                $this->assertStringContainsString($about, $item);
+                $this->assertSame(self::COURSE . '/screens/lesson/sample', $this->hrefOf('data-open', $item));
+                $this->assertSame(__('course.open_lesson'), $this->readable($this->part('~<a[^>]*data-open[^>]*>.*?</a>~s', $item, 'Open')));
+            } else {
+                $this->assertSame('later', $state, "lesson $n");
+                $this->assertStringContainsString($about, $item, "later lesson $n shows no paragraph");
+                $this->assertStringNotContainsString('<a ', $item, "later lesson $n can be opened");
+                $this->assertStringNotContainsString('data-lesson-label', $item);
+            }
         }
-        $this->assertSame(['done', 'current', 'ahead'], array_values(array_unique($states)), 'the in-progress path shows done, current and ahead units in that order');
+
+        $this->assertSame('You are here', __('course.lesson_current'));
+        $this->assertFalse(Lang::has('course.unit_done'), 'the Done label is still in the wording file (2026-12-22)');
     }
 
-    /** MYCOURSE-04 - The real page shows no invented unit and no sample wording. */
+    /** MYCOURSE-03 - Before I start, You are here is on the first lesson, and every other lesson is later. */
     #[Test]
-    public function the_real_page_shows_no_invented_unit(): void
+    public function before_starting_you_are_here_is_on_the_first_lesson(): void
+    {
+        $items = $this->lessons($this->main($this->screen('/screens/my-course/not-started')));
+        $this->assertCount(self::LESSONS, $items);
+
+        $this->assertSame('current', $this->stateOf($items[0]));
+        $this->assertStringContainsString('data-lesson-label', $items[0]);
+        $this->assertSame(self::COURSE . '/screens/lesson/intro', $this->hrefOf('data-open', $items[0]));
+        foreach (array_slice($items, 1) as $i => $item) {
+            $this->assertSame('later', $this->stateOf($item), 'lesson ' . ($i + 2));
+        }
+    }
+
+    /** MYCOURSE-09 - Watched, exercises not done: You are here stays, with Review and Do the exercises; only the next lesson opens. */
+    #[Test]
+    public function a_watched_lesson_with_exercises_waiting_keeps_you_are_here(): void
+    {
+        $items = $this->lessons($this->main($this->screen('/screens/my-course/watched')));
+        $this->assertCount(self::LESSONS, $items);
+
+        $current = $items[self::CURRENT - 1];
+        $this->assertSame('current-watched', $this->stateOf($current));
+        $this->assertSame(__('course.lesson_current'), $this->readable($this->part('~<[^>]*data-lesson-label[^>]*>.*?</[a-z]+>~s', $current, 'You are here')));
+        $this->assertSame(self::COURSE . '/screens/lesson/sample', $this->hrefOf('data-review', $current));
+        $this->assertSame(self::COURSE . '/screens/lesson/sample/exercise/1', $this->hrefOf('data-exercises', $current));
+        $this->assertSame(__('course.do_exercises'), $this->readable($this->part('~<a[^>]*data-exercises[^>]*>.*?</a>~s', $current, 'Do the exercises')));
+        $this->assertNull($this->hrefOf('data-open', $current));
+
+        $next = $items[self::CURRENT];
+        $this->assertSame('next', $this->stateOf($next));
+        $this->assertNotNull($this->hrefOf('data-open', $next), 'the next lesson has no Open');
+        $this->assertStringNotContainsString('data-lesson-label', $next);
+
+        foreach (array_slice($items, self::CURRENT + 1) as $i => $item) {
+            $this->assertSame('later', $this->stateOf($item));
+            $this->assertStringNotContainsString('<a ', $item, 'lesson ' . (self::CURRENT + 2 + $i) . ' can be opened');
+        }
+    }
+
+    /** MYCOURSE-10 - Practice once the exercises are done, Do the exercises until then. */
+    #[Test]
+    public function the_exercises_button_says_whether_i_did_them(): void
+    {
+        $this->assertSame('Do the exercises', __('course.do_exercises'));
+        $this->assertSame('Practice', __('course.practice'));
+        $items = $this->lessons($this->main($this->screen('/screens/my-course/in-progress')));
+        $this->assertCount(self::LESSONS, $items);
+
+        foreach (array_slice($items, 0, self::CURRENT - 1) as $i => $item) {
+            $n = $i + 1;
+            $button = $this->readable($this->part('~<a[^>]*data-exercises[^>]*>.*?</a>~s', $item, "exercises button on lesson $n"));
+            $this->assertSame($n === self::NOT_PRACTICED ? __('course.do_exercises') : __('course.practice'), $button, "lesson $n");
+            $this->assertStringContainsString('data-exercises-done="' . ($n === self::NOT_PRACTICED ? 'no' : 'yes') . '"', $item, "lesson $n");
+        }
+    }
+
+    /** MYCOURSE-04 - The real page shows no invented lesson and no sample wording. */
+    #[Test]
+    public function the_real_page_shows_no_invented_lesson(): void
     {
         $html = $this->actingAs($this->enrolled())->get(self::MY_COURSE)->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-unit', $html);
-        $this->assertStringNotContainsString('data-path', $html);
+        $this->assertStringNotContainsString('data-lesson=', $html);
+        $this->assertStringNotContainsString('data-lessons', $html);
         $this->assertStringNotContainsString('data-sample', $html);
 
         // Everything a person reads in the sample. The exercise type codes are
@@ -375,27 +546,84 @@ class CourseScreensTest extends TestCase
         }
     }
 
-    /** LESSON-01 - A lesson shows its place, its title, the video slot and the text. */
+    /** LESSON-01 - A lesson shows its number and title with no unit, what to do, the video slot and the text under it. */
     #[Test]
-    public function a_lesson_shows_its_place_title_video_and_text(): void
+    public function a_lesson_shows_its_number_title_video_and_text(): void
     {
         $lesson = __('course_sample.lessons.sample');
+        $this->assertSame(self::CURRENT, $lesson['number']);
+        $this->assertArrayNotHasKey('unit', $lesson);
+
+        foreach (['/screens/lesson/sample', '/screens/lesson/sample/layout-two', '/screens/lesson/sample/layout-two/ended'] as $path) {
+            $main = $this->main($this->screen($path));
+
+            $place = $this->readable($this->part('~<[^>]*data-lesson-place[^>]*>.*?</[a-z]+>~s', $main, 'lesson number'));
+            $this->assertSame(__('course.lesson_place', ['lesson' => $lesson['number']]), $place, $path);
+            $this->assertDoesNotMatchRegularExpression('~\bunit\b~i', $place, "$path names a unit");
+            $this->assertSame($lesson['title'], $this->readable($this->part('~<h1[^>]*>.*?</h1>~s', $main, 'lesson title')));
+            $this->assertSame(__('course.lesson_intro'), $this->readable($this->part('~<[^>]*data-lesson-intro[^>]*>.*?</[a-z]+>~s', $main, 'what to do')));
+
+            $slot = $this->part('~<div[^>]*data-video-slot.*?</div>~s', $main, 'video slot');
+            $this->assertStringContainsString('data-video-empty', $slot, 'with no video set the slot shows an empty frame');
+            $this->assertStringNotContainsString('<iframe', $slot);
+
+            $text = $this->part('~<[^>]*data-lesson-text[^>]*>.*?</(section|div|article)>~s', $main, 'lesson text');
+            $this->assertStringContainsString(e($lesson['text']), $text);
+            $this->assertGreaterThan(strpos($main, 'data-video-slot'), strpos($main, 'data-lesson-text'), "$path: the text is not under the video");
+        }
+
+        // The review names no unit either.
+        $this->assertDoesNotMatchRegularExpression('~\bunit\b~i', $this->readable($this->main($this->screen('/screens/lesson/sample/feedback'))));
+    }
+
+    /** LESSON-09 - Layout one: under the video, Start the exercises; under that, the text. */
+    #[Test]
+    public function layout_one_puts_the_button_under_the_video(): void
+    {
         $main = $this->main($this->screen('/screens/lesson/sample'));
+        $this->assertStringContainsString('data-layout="one"', $main);
+        $this->assertStringNotContainsString('data-video-end', $main);
 
-        $place = $this->part('~<[^>]*data-lesson-place[^>]*>.*?</[a-z]+>~s', $main, 'lesson place');
-        $this->assertSame(__('course.lesson_place', ['unit' => $lesson['unit'], 'lesson' => $lesson['number']]), $this->readable($place));
-        $this->assertSame($lesson['title'], $this->readable($this->part('~<h1[^>]*>.*?</h1>~s', $main, 'lesson title')));
-        $this->assertSame(__('course.lesson_intro'), $this->readable($this->part('~<[^>]*data-lesson-intro[^>]*>.*?</[a-z]+>~s', $main, 'what to do')));
+        $go = $this->part('~<a[^>]*data-start-exercises[^>]*>.*?</a>~s', $main, 'Start the exercises');
+        $this->assertSame(__('course.start_exercises'), $this->readable($go));
+        $this->assertSame(self::COURSE . '/screens/lesson/sample/exercise/1', $this->hrefOf('data-start-exercises', $go));
+        $this->assertStringContainsString('data-main-action', $go);
 
-        $slot = $this->part('~<div[^>]*data-video-slot.*?</div>~s', $main, 'video slot');
-        $this->assertStringContainsString('data-video-empty', $slot, 'with no video set the slot shows an empty frame');
-        $this->assertStringNotContainsString('<iframe', $slot);
+        $video = strpos($main, 'data-video-slot');
+        $button = strpos($main, 'data-start-exercises');
+        $text = strpos($main, 'data-lesson-text');
+        $this->assertTrue($video < $button && $button < $text, 'layout one is not video, button, text');
+    }
 
-        $text = $this->part('~<[^>]*data-lesson-text[^>]*>.*?</(section|div|article)>~s', $main, 'lesson text');
-        $this->assertStringContainsString(e($lesson['text']), $text);
+    /** LESSON-10 - Layout two: no button on the video, the button after the text; at the end, Go to the exercises and Rewatch on the video. */
+    #[Test]
+    public function layout_two_shows_an_end_screen_on_the_video(): void
+    {
+        $this->assertSame('Go to the exercises', __('course.go_to_exercises'));
+        $exercises = self::COURSE . '/screens/lesson/sample/exercise/1';
 
-        $go = $this->part('~<a[^>]*data-main-action[^>]*>~', $main, 'start exercises');
-        $this->assertStringContainsString('href="' . self::COURSE . '/screens/lesson/sample/exercise/1"', $go);
+        $before = $this->main($this->screen('/screens/lesson/sample/layout-two'));
+        $this->assertStringContainsString('data-layout="two"', $before);
+        $this->assertStringNotContainsString('data-video-end', $before, 'a button shows on the video before it ends');
+        $this->assertSame($exercises, $this->hrefOf('data-start-exercises', $before));
+        $this->assertGreaterThan(strpos($before, 'data-lesson-text'), strpos($before, 'data-start-exercises'), 'the button is not after the text');
+
+        $ended = $this->main($this->screen('/screens/lesson/sample/layout-two/ended'));
+        // The end screen sits on the video, inside its slot.
+        $slot = $this->part('~<div[^>]*data-video-slot.*?data-video-end.*?</a>\s*</div>~s', $ended, 'video slot with its end screen');
+        $this->assertSame(__('course.go_to_exercises'), $this->readable($this->part('~<a[^>]*data-go-exercises[^>]*>.*?</a>~s', $slot, 'Go to the exercises')));
+        $this->assertSame($exercises, $this->hrefOf('data-go-exercises', $slot));
+        $this->assertSame(__('course.rewatch'), $this->readable($this->part('~<a[^>]*data-rewatch[^>]*>.*?</a>~s', $slot, 'Rewatch')));
+        $this->assertSame(self::COURSE . '/screens/lesson/sample/layout-two', $this->hrefOf('data-rewatch', $slot));
+        // The reader's button stays after the text.
+        $this->assertSame($exercises, $this->hrefOf('data-start-exercises', $ended));
+    }
+
+    /** LESSON-10 - A video slot shows no end screen unless asked: nothing detects the end of a real video yet. */
+    #[Test]
+    public function the_video_slot_shows_no_end_screen_unless_asked(): void
+    {
+        $this->assertStringNotContainsString('data-video-end', Blade::render('<x-course.video-slot url="https://player.example/v/1" title="A lesson" />'));
     }
 
     /** LESSON-01 - The video slot plays a video when one is set, in the same frame shape. */
@@ -463,6 +691,28 @@ class CourseScreensTest extends TestCase
         $this->assertSame(1, count(array_keys($verdicts[1], 'right')), 'exactly one option is right');
         $this->assertStringContainsString(e(__('course.answer_right')), $main);
         $this->assertStringContainsString(e(__('course.answer_wrong')), $main);
+
+        // Each verdict carries its own mark: a check mark for right, a cross for wrong.
+        preg_match_all('~<span[^>]*data-verdict="(right|wrong)".*?</span>~s', $main, $tags, PREG_SET_ORDER);
+        $this->assertNotEmpty($tags);
+        foreach ($tags as [$tag, $verdict]) {
+            $this->assertStringContainsString('data-sign="' . ($verdict === 'right' ? 'check' : 'cross') . '"', $tag, "the $verdict verdict has no mark of its own");
+        }
+    }
+
+    /** LESSON-03, LESSON-05 - The three marks are three different shapes, hidden from a screen reader, which reads the word beside them. */
+    #[Test]
+    public function the_three_marks_are_different_shapes(): void
+    {
+        $shapes = [];
+        foreach (['check', 'cross', 'answered'] as $kind) {
+            $svg = Blade::render('<x-course.sign kind="' . $kind . '" />');
+            $this->assertStringContainsString('data-sign="' . $kind . '"', $svg);
+            $this->assertStringContainsString('aria-hidden="true"', $svg);
+            $this->assertSame(1, preg_match('~<svg.*</svg>~s', $svg, $drawn), "no drawing for $kind");
+            $shapes[$kind] = preg_replace('~\s*data-sign="[a-z]+"~', '', $drawn[0]);
+        }
+        $this->assertCount(3, array_unique($shapes), 'two marks share a shape');
     }
 
     /** LESSON-03, SCREENS-01 - The click-through can show an option picked: the correct one, or a wrong one. */
@@ -521,54 +771,142 @@ class CourseScreensTest extends TestCase
         }
     }
 
-    /** LESSON-05 - Submitting the last exercise shows feedback: my answer and the model answer, and the lesson done. */
+    /** LESSON-05 - The review lists every exercise with a mark and a word: Correct for the right choice, Answered for a written one, with my answer and the example answer. */
     #[Test]
-    public function feedback_compares_my_answer_with_the_model_answer(): void
+    public function the_review_marks_every_exercise(): void
     {
         $exercises = __('course_sample.lessons.sample.exercises');
-        $written = array_values(array_filter($exercises, fn ($e) => $e['type'] !== 'choice'));
+        $this->assertSame($exercises[0]['correct'], $exercises[0]['sample_picked'] ?? null, 'the sample review shows the right answer picked');
+        $this->assertSame('Answered', __('course.result_answered'));
 
         foreach (['get', 'post'] as $method) {
             $main = $this->main($this->$method(self::COURSE . '/screens/lesson/sample/feedback')->assertOk()->getContent());
+            $this->assertSame(__('course.feedback_heading'), $this->readable($this->part('~<h1[^>]*>.*?</h1>~s', $main, 'heading')));
 
-            preg_match_all('~<[^>]*data-feedback-item.*?data-model-answer[^>]*>.*?</[a-z]+>~s', $main, $items);
-            $this->assertCount(count($written), $items[0], 'one comparison per written exercise');
-            foreach ($written as $i => $exercise) {
-                $this->assertStringContainsString(e($exercise['sample_answer']), $items[0][$i]);
-                $this->assertStringContainsString(e($exercise['model_answer']), $items[0][$i]);
-                $this->assertStringContainsString('data-your-answer', $items[0][$i]);
+            preg_match_all('~<section[^>]*data-feedback-item.*?</section>~s', $main, $items);
+            $this->assertCount(count($exercises), $items[0], 'the review does not list every exercise');
+
+            foreach ($exercises as $i => $exercise) {
+                $item = $items[0][$i];
+                $this->assertStringContainsString(e($exercise['question']), $item);
+                $word = $this->readable($this->part('~<[^>]*data-result-word[^>]*>.*?</[a-z]+>~s', $item, "word on exercise $i"));
+
+                if ($exercise['type'] === 'choice') {
+                    $this->assertStringContainsString('data-result="right"', $item);
+                    $this->assertStringContainsString('data-sign="check"', $item);
+                    $this->assertSame(__('course.answer_right'), $word);
+                } else {
+                    $this->assertStringContainsString('data-result="answered"', $item);
+                    $this->assertStringContainsString('data-sign="answered"', $item);
+                    $this->assertStringNotContainsString('data-sign="check"', $item, 'a written answer carries a check mark');
+                    $this->assertSame(__('course.result_answered'), $word);
+                    $this->assertStringContainsString(e($exercise['sample_answer']), $this->part('~<[^>]*data-your-answer[^>]*>.*?</p>~s', $item, 'my answer'));
+                    $this->assertStringContainsString(e($exercise['model_answer']), $this->part('~<[^>]*data-model-answer[^>]*>.*?</p>~s', $item, 'example answer'));
+                }
             }
             $this->assertStringContainsString(e(__('course.your_answer')), $main);
             $this->assertStringContainsString(e(__('course.model_answer')), $main);
 
-            $done = $this->part('~<[^>]*data-lesson-done[^>]*>.*?</[a-z]+>~s', $main, 'lesson done');
+            $done = $this->part('~<[^>]*data-lesson-done[^>]*>.*?</p>~s', $main, 'lesson done');
             $this->assertStringContainsString(e(__('course.lesson_done')), $done);
+            $this->assertStringContainsString('data-sign="check"', $done, 'Lesson complete! has no check mark');
         }
     }
 
-    /** LESSON-06 - The first lesson asks how comfortable I feel, and which sugya I want to work on. */
+    /** LESSON-05 - A wrong choice in the review: a cross, Not quite, and the right option. */
     #[Test]
-    public function the_first_lesson_is_an_introduction(): void
+    public function a_wrong_choice_in_the_review_shows_the_right_option(): void
+    {
+        $item = Blade::render('<x-course.review-item question="Which is an act?" kind="choice" :right="false" answer="An ox" correct-option="Goring" />');
+
+        $this->assertStringContainsString('data-result="wrong"', $item);
+        $this->assertStringContainsString('data-sign="cross"', $item);
+        $this->assertSame(__('course.answer_wrong'), $this->readable($this->part('~<[^>]*data-result-word[^>]*>.*?</[a-z]+>~s', $item, 'word')));
+        $this->assertStringContainsString(e(__('course.right_option', ['option' => 'Goring'])), $item);
+    }
+
+    /** LESSON-06 - The first lesson: five questions in order, stage of life, comfort, sugya, goal with its note, the pledge. */
+    #[Test]
+    public function the_first_lesson_asks_about_me(): void
     {
         $intro = __('course_sample.lessons.intro');
-        $this->assertSame(1, $intro['unit']);
         $this->assertSame(1, $intro['number']);
+        $step = fn (int $n) => e(__('course.exercise_step', ['current' => $n, 'total' => 5]));
 
+        // 1. Stage of life, Enroll's wording and options, with the Other box; optional.
         $first = $this->main($this->screen('/screens/lesson/intro/exercise/1'));
-        $this->assertStringContainsString(e(__('course.intro_comfort_question')), $first);
-        // A self-check has no right answer.
-        $this->assertStringNotContainsString('data-verdict', $first);
+        $this->assertStringContainsString($step(1), $first);
+        $stage = $this->part('~<fieldset[^>]*data-life-stage.*?</fieldset>~s', $first, 'stage of life');
+        $this->assertStringContainsString(e(__('course.stage_label')), $stage);
+        foreach (__('course.stage_options') as $value => $label) {
+            $this->assertMatchesRegularExpression('~<input[^>]*type="radio"[^>]*value="' . $value . '"~', $stage, "no $value option");
+            $this->assertStringContainsString(e($label), $stage);
+        }
+        $other = $this->part('~<input[^>]*type="text"[^>]*>~', $stage, 'Other box');
+        $this->assertStringContainsString('dir="auto"', $other);
+        $this->assertStringContainsString(e(__('course.stage_other_label')), $stage);
+        $this->assertStringNotContainsString('required', $stage);
+        // Enroll's own hooks stay Enroll's: app.css styles them.
+        $this->assertStringNotContainsString('data-stage', $stage);
+        $this->assertStringNotContainsString('data-when-other', $stage);
 
+        // 2. Comfort: how much of a case I can follow; no answer is right or wrong.
         $second = $this->main($this->screen('/screens/lesson/intro/exercise/2'));
-        $this->assertStringContainsString(e(__('course.intro_sugya_question')), $second);
+        $this->assertStringContainsString($step(2), $second);
+        $this->assertSame('When you open a case in the Gemara, how much of it can you follow?', __('course.intro_comfort_question'));
+        $this->assertSame(['Very little', 'Some of it', 'Most of it', 'All of it'], __('course.intro_comfort_options'));
+        $this->assertStringContainsString(e(__('course.intro_comfort_question')), $second);
+        $this->assertStringNotContainsString('data-verdict', $second);
 
-        // The goal (Avigail, 2026-12-22), in the student's own words, and optional.
+        // 3. The sugya: optional.
         $third = $this->main($this->screen('/screens/lesson/intro/exercise/3'));
-        $this->assertStringContainsString(e(__('course.intro_goal_question')), $third);
-        $box = $this->part('~<textarea[^>]*>~', $third, 'goal field');
+        $this->assertStringContainsString($step(3), $third);
+        $this->assertSame("Is there a sugya you're particularly interested in? (optional)", __('course.intro_sugya_question'));
+        $this->assertStringContainsString(e(__('course.intro_sugya_question')), $third);
+        $this->assertStringNotContainsString('required', $this->part('~<input[^>]*type="text"[^>]*>~', $third, 'sugya field'));
+
+        // 4. The goal: optional, with the note that it comes back at the end.
+        $fourth = $this->main($this->screen('/screens/lesson/intro/exercise/4'));
+        $this->assertStringContainsString($step(4), $fourth);
+        $this->assertStringContainsString(e(__('course.intro_goal_question')), $fourth);
+        $box = $this->part('~<textarea[^>]*>~', $fourth, 'goal field');
         $this->assertStringContainsString('dir="auto"', $box);
         $this->assertStringNotContainsString('required', $box);
-        $this->assertStringContainsString(e(__('course.exercise_step', ['current' => 3, 'total' => 3])), $third);
+        $noteTag = $this->part('~<[^>]*data-goal-note[^>]*>.*?</[a-z]+>~s', $fourth, 'goal note');
+        $this->assertSame(__('course.intro_goal_note'), $this->readable($noteTag));
+        $this->assertMatchesRegularExpression('~again at the end~i', __('course.intro_goal_note'));
+        // The note is tied to the box, so a screen reader reads it with the question.
+        $this->assertSame(1, preg_match('~id="([^"]+)"~', $noteTag, $noteId));
+        $this->assertStringContainsString('aria-describedby="' . $noteId[1] . '"', $box);
+
+        // 5. The pledge, Enroll's wording, a tick box needed to finish; the lesson submits from here.
+        $fifth = $this->main($this->screen('/screens/lesson/intro/exercise/5'));
+        $this->assertStringContainsString($step(5), $fifth);
+        $pledge = $this->part('~<input[^>]*type="checkbox"[^>]*>~', $fifth, 'pledge tick box');
+        $this->assertStringContainsString('required', $pledge);
+        $this->assertStringContainsString(e(__('course.pledge_label')), $fifth);
+        $form = $this->part('~<form[^>]*>~', $fifth, 'submit form');
+        $this->assertStringContainsString('action="' . self::COURSE . '/screens/lesson/intro/feedback"', $form);
+    }
+
+    /** LESSON-06 - The first lesson has no example answers, so its review shows only Lesson complete!. */
+    #[Test]
+    public function the_first_lesson_review_shows_only_lesson_complete(): void
+    {
+        $main = $this->main($this->screen('/screens/lesson/intro/feedback'));
+        $this->assertStringNotContainsString('data-feedback-item', $main);
+        $this->assertStringContainsString(e(__('course.lesson_done')), $main);
+    }
+
+    /** LESSON-11 - The sugya box shows an example, which is not an answer: the box itself is empty. */
+    #[Test]
+    public function the_sugya_box_shows_an_example(): void
+    {
+        $this->assertSame('For example: Moed Katan, daf bet, amud alef', __('course.intro_sugya_example'));
+        $field = $this->part('~<input[^>]*type="text"[^>]*>~', $this->main($this->screen('/screens/lesson/intro/exercise/3')), 'sugya field');
+
+        $this->assertStringContainsString('placeholder="' . e(__('course.intro_sugya_example')) . '"', $field);
+        $this->assertDoesNotMatchRegularExpression('~\bvalue="[^"]+"~', $field, 'the example is filled in as an answer');
     }
 
     /** LESSON-07 - The header shows the streak as a number when there is one, and nothing when there is none. */
@@ -608,6 +946,11 @@ class CourseScreensTest extends TestCase
         $tool = $this->part('~<a[^>]*data-main-action[^>]*>~', $main, 'open the tool');
         $this->assertStringContainsString('href="' . self::TOOL . '/', $tool, 'the tool link does not go to the tool address');
         $this->assertStringContainsString('data-button', $tool);
+
+        // Reached only signed in, so it never offers Sign in (David, 2026-12-22).
+        foreach (['/screens/finished', '/screens/finished/no-goal'] as $path) {
+            $this->assertStringNotContainsString(e(__('course.sign_in')), $this->screen($path), "$path offers Sign in");
+        }
     }
 
     /** FINISHED-01 - With no goal written, no goal is shown and nobody is asked about one. */
@@ -674,7 +1017,8 @@ class CourseScreensTest extends TestCase
     {
         $keys = ['sample_mark', 'screens_heading', 'screens_real_heading', 'my_course_how', 'my_course_started_heading',
             'my_course_link', 'continue_lesson', 'lesson_intro', 'intro_goal_question', 'finished_goal_label',
-            'start_lesson_1', 'path_heading', 'unit_done', 'unit_current', 'open_unit',
+            'start_course', 'path_heading', 'lessons_label', 'lesson_current', 'open_lesson', 'review_lesson', 'do_exercises', 'practice',
+            'go_to_exercises', 'rewatch', 'result_answered', 'right_option', 'intro_sugya_example', 'intro_goal_note', 'sign_out',
             'lesson_place', 'lesson_text_heading', 'video_empty', 'start_exercises', 'exercise_step',
             'back', 'next', 'submit_answers', 'answer_right', 'answer_wrong', 'your_answer', 'model_answer',
             'feedback_heading', 'lesson_done', 'streak', 'intro_comfort_question', 'intro_sugya_question',
@@ -685,8 +1029,10 @@ class CourseScreensTest extends TestCase
         }
         // A unit not yet started has no label (Avigail, 2026-12-22).
         $this->assertFalse(Lang::has('course.unit_ahead'), 'the Ahead label is still in the wording file');
+        $this->assertFalse(Lang::has('course.unit_current'), 'lessons, not units (2026-12-22)');
+        $this->assertDoesNotMatchRegularExpression('~homework~i', implode(' ', array_filter(Lang::get('course'), 'is_string')), 'one word, exercises (2026-12-23)');
         $this->assertFalse(Lang::has('course.my_course_goal_label'), 'the course page no longer shows a goal');
-        foreach (['goal', 'streak', 'units', 'lessons.intro', 'lessons.sample'] as $key) {
+        foreach (['goal', 'streak', 'student_name', 'lesson_title', 'lesson_about', 'lessons.intro', 'lessons.sample'] as $key) {
             $this->assertTrue(Lang::has('course_sample.' . $key), "missing sample key $key");
         }
 
