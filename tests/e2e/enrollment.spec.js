@@ -183,6 +183,23 @@ test.describe('The Enroll pop-up (spec)', () => {
         await expect(page).toHaveURL(MY_COURSE);
     });
 
+    test('ENROLL-43 a wrong password after switching from Enroll stays on the page, in the sign-in pop-up', async ({ page }) => {
+        // A case found in review: signing in by way of Enroll leads to My course, but a
+        // refusal must come back to the page the pop-up is on.
+        await page.goto(COURSE + '/privacy');
+        await page.locator('nav a[data-signin-open]').click();
+        await page.locator(DIALOG + ' a[data-enroll-open]').click();
+        await page.locator(ENROLL_DIALOG + ' a[data-signin-open]').click();
+        const dialog = page.locator(DIALOG);
+        await dialog.locator('input[name="email"]').fill(FIXTURE.email);
+        await dialog.locator('input[name="password"]').fill('not-the-password');
+        await dialog.locator('button[type="submit"]').click();
+
+        await expect(page).toHaveURL(COURSE + '/privacy');
+        await expect(dialog).toBeVisible();
+        await expect(dialog.locator('[role="alert"]')).toBeVisible();
+    });
+
     test('ENROLL-44 a refused sign-up keeps me in the pop-up, and closing it returns to Enroll', async ({ page }) => {
         await page.goto(COURSE + '/');
         await opener(page).click();

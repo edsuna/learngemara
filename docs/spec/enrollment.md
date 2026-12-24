@@ -407,6 +407,9 @@ Feature: Enrolling
     Given another person with an account opens the Enroll pop-up and switches to Sign in
     When they sign in
     Then they are enrolled and on my course page
+    # A case found in review, 2026-12-24.
+    When someone switches the same way and types a wrong password
+    Then they are still on the same page, with the sign-in pop-up open and the message in it
 
   # US-W3
   Scenario: ENROLL-44 - A refused sign-up keeps me in the pop-up              (specified)
