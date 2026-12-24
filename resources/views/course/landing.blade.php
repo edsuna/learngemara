@@ -23,7 +23,8 @@
             <p class="max-w-xl text-lg sm:text-xl">{{ __('course.supporting') }}</p>
 
             <div class="flex flex-wrap items-center gap-3">
-                <x-course.button :href="$primaryLink" arrow>{{ $primaryLabel }}</x-course.button>
+                {{-- For a guest, Enroll opens the Enroll pop-up; without a script it is the link (ENROLL-40, ENROLL-46). --}}
+                <x-course.button :href="$primaryLink" :data-enroll-open="! $enrolled" arrow>{{ $primaryLabel }}</x-course.button>
             </div>
 
             <a href="{{ $exampleLink }}" class="self-start font-medium underline underline-offset-4">{{ __('course.example_case') }}</a>
@@ -93,7 +94,7 @@
             <x-course.heading size="closing" class="max-w-4xl">
                 <x-course.mark :text="__('course.closing')" :phrase="__('course.closing_mark')" tone="ruling" shape="block" />
             </x-course.heading>
-            <x-course.button :href="$primaryLink" variant="accent" arrow>{{ $primaryLabel }}</x-course.button>
+            <x-course.button :href="$primaryLink" :data-enroll-open="! $enrolled" variant="accent" arrow>{{ $primaryLabel }}</x-course.button>
         </x-course.panel>
     </section>
 @endsection

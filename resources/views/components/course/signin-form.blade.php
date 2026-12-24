@@ -16,7 +16,10 @@
     <form method="POST" action="{{ route('course.signin.store') }}" class="space-y-5">
         @csrf
         @if ($from !== null)
+            {{-- "from" is where signing in leads; switching from Enroll makes it My course.
+                 "page" is the page itself, where a refusal comes back. --}}
             <input type="hidden" name="from" value="{{ $from }}">
+            <input type="hidden" name="page" value="{{ $from }}">
             <input type="hidden" name="via" value="dialog">
         @endif
 
@@ -48,6 +51,8 @@
 
     <p>
         {{ __('course.no_account') }}
-        <a href="{{ route('course.enroll') }}" class="font-semibold underline underline-offset-4">{{ __('course.enroll_for_free') }}</a>
+        {{-- In the pop-up it switches to the Enroll pop-up, or on the enroll page closes this one
+             (ENROLL-42, ENROLL-47); on the sign-in page it is the link. --}}
+        <a href="{{ route('course.enroll') }}" @if ($from !== null) data-enroll-open @endif class="font-semibold underline underline-offset-4">{{ __('course.enroll_for_free') }}</a>
     </p>
 </div>

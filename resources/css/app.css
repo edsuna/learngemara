@@ -182,15 +182,18 @@ input:invalid, textarea:invalid, select:invalid {
     border-color: white;
 }
 
-/* The sign-in pop-up (docs/spec/course-signin.md). On a phone it is never wider than the
-   screen, and when the screen is too short, as with the keyboard up, it scrolls inside
-   itself so its close button stays reachable (SIGNIN-22). */
-[data-signin-dialog] {
+/* The sign-in and Enroll pop-ups (docs/spec/course-signin.md, enrollment.md). On a phone
+   they are never wider than the screen, and when the screen is too short, as with the
+   keyboard up, they scroll inside themselves so the close button stays reachable
+   (SIGNIN-22, ENROLL-48). */
+[data-signin-dialog],
+[data-enroll-dialog] {
     width: min(32rem, calc(100% - 2rem));
     max-height: calc(100dvh - 2rem);
     overflow-y: auto;
 }
 
-[data-signin-dialog]::backdrop {
+[data-signin-dialog]::backdrop,
+[data-enroll-dialog]::backdrop {
     background-color: color-mix(in srgb, var(--color-ink) 60%, transparent);
 }

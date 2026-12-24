@@ -40,7 +40,7 @@ class EntryController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $from = $this->coursePath($request->input('from'));
+        $from = self::coursePath($request->input('from'));
         if ($from !== null) {
             redirect()->setIntendedUrl(url($from));
         }
@@ -105,7 +105,9 @@ class EntryController extends Controller
     private function refused(Request $request, ?string $from, array $errors): RedirectResponse
     {
         $fromPopUp = $request->input('via') === 'dialog';
-        $back = $fromPopUp ? redirect()->to(url($from ?? '/')) : back();
+        // The pop-up's own page, even when signing in was to lead to My course (ENROLL-43).
+        $page = self::coursePath($request->input('page')) ?? $from;
+        $back = $fromPopUp ? redirect()->to(url($page ?? '/')) : back();
 
         return $back
             ->withErrors($errors, self::BAG)
@@ -118,7 +120,7 @@ class EntryController extends Controller
      */
     private function rememberWhereToReturn(Request $request, mixed $from): void
     {
-        $path = $this->coursePath($from);
+        $path = self::coursePath($from);
 
         if ($path !== null) {
             redirect()->setIntendedUrl(url($path));
@@ -133,8 +135,11 @@ class EntryController extends Controller
         }
     }
 
-    /** Only a plain path is a place to return to, always on the course address (SIGNIN-05). */
-    private function coursePath(mixed $from): ?string
+    /**
+     * Only a plain path is a place to return to, always on the course address (SIGNIN-05).
+     * The Enroll pop-up's form uses the same check (ENROLL-44).
+     */
+    public static function coursePath(mixed $from): ?string
     {
         return is_string($from) && preg_match('~^/([A-Za-z0-9_.-][A-Za-z0-9/_.-]*)?$~', $from)
             && ! in_array($from, ['/sign-in', '/login'], true)

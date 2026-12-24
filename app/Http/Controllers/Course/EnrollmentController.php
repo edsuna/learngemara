@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 /**
@@ -39,7 +40,11 @@ class EnrollmentController extends Controller
         ]);
     }
 
-    /** Sign up: the account and the enrollment in one press (ENROLL-01). */
+    /**
+     * Sign up, from the enroll page or the Enroll pop-up: the account and the enrollment in one
+     * press, then My course (ENROLL-01, ENROLL-43). Refused from the pop-up, the person goes back
+     * to the page it sits on, with the pop-up open again and its own messages (ENROLL-44).
+     */
     public function store(Request $request): RedirectResponse
     {
         if ($request->user()) {
@@ -48,7 +53,7 @@ class EnrollmentController extends Controller
 
         // The same account rules as the tool's register page (AUTH-11 to AUTH-16).
         // Everything is checked before anything is created (ENROLL-20).
-        $account = $request->validate([
+        $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -63,6 +68,14 @@ class EnrollmentController extends Controller
             'password.min' => __('course.password_too_short'),
             'password.confirmed' => __('course.passwords_differ'),
         ]);
+
+        if ($validator->fails() && $request->input('via') === 'dialog') {
+            return redirect()->to(url(EntryController::coursePath($request->input('from')) ?? '/'))
+                ->withErrors($validator, 'enroll')
+                ->withInput($request->only('name', 'email', 'via'));
+        }
+
+        $account = $validator->validate();
 
         // The transaction covers what InnoDB can roll back; the users table is MyISAM on
         // the servers, which is why checking first matters.

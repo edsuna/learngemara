@@ -10,6 +10,13 @@
         // itself and not on the click-through (SIGNIN-21).
         $signInPopUp = auth()->guest() && empty($sampleStudent)
             && ! request()->routeIs('course.signin') && ! request()->routeIs('course.screens.*');
+        // The Enroll pop-up beside it, except on the enroll page, whose form is the page
+        // (ENROLL-47). After a refused sign-up in it, the first box with a problem (ENROLL-44).
+        $enrollPopUp = $signInPopUp && ! request()->routeIs('course.enroll');
+        $enrollBag = $errors->getBag('enroll');
+        $enrollFocus = old('via') === 'dialog'
+            ? collect(['name', 'email', 'password'])->first(fn ($box) => $enrollBag->has($box))
+            : null;
     @endphp
 
     <div data-course class="flex min-h-screen flex-col bg-paper font-body text-ink">
@@ -135,40 +142,98 @@
 
         @if ($signInPopUp)
             <x-course.signin-dialog :from="$herePath" />
+            @if ($enrollPopUp)
+                <x-course.enroll-dialog :from="$herePath" :focus="$enrollFocus" />
+            @endif
 
-            {{-- Plain script, as the menu's. Every data-signin-open opens the pop-up instead of
-                 leaving the page; the cursor goes to its first box, and back to where it came
-                 from when it closes (SIGNIN-18). After a refusal it opens again (SIGNIN-19). --}}
+            {{-- Plain script, as the menu's. Two pop-ups, sign in and Enroll, each the browser's
+                 own dialog. Every data-signin-open and data-enroll-open opens its pop-up instead of
+                 leaving the page; from inside the other pop-up it switches, without leaving the
+                 page. The cursor goes to the new pop-up's first box, and when the last one closes,
+                 back to the button on the page that first opened them (SIGNIN-18, ENROLL-42).
+                 After a refusal the pop-up opens again; the reload has replaced its first opener,
+                 so the cursor returns to the page's first Enroll button, or to Sign in
+                 (SIGNIN-19, ENROLL-44). On the enroll page, which has no Enroll pop-up, "Enroll
+                 for free" closes the sign-in pop-up and puts the cursor in the page's name box
+                 (ENROLL-47). Signing in by way of Enroll returns to My course, and the email typed
+                 in Enroll is carried over (ENROLL-43, ENROLL-49). --}}
             <script>
                 (function () {
-                    var dialog = document.querySelector('[data-signin-dialog]');
-                    var opener = document.querySelector('nav [data-signin-open]');
+                    var signIn = document.querySelector('[data-signin-dialog]');
+                    var enroll = document.querySelector('[data-enroll-dialog]');
+                    var signInFrom = signIn.querySelector('input[name="from"]');
+                    var pageFrom = signInFrom.value;
+                    var opener = null;
 
-                    function open(from) {
-                        opener = from || opener;
+                    function isOpen(dialog) {
+                        return dialog && dialog.open;
+                    }
+
+                    function show(dialog, from) {
+                        var other = dialog === signIn ? enroll : signIn;
+                        if (from && !from.closest('dialog')) {
+                            opener = from;
+                        }
+                        if (isOpen(other)) {
+                            other.close();
+                        }
                         dialog.showModal();
-                        dialog.querySelector('[data-signin-first]').focus();
+                        // The first box with a problem after a refusal, otherwise the first box.
+                        (dialog.querySelector('[autofocus]') || dialog.querySelector(dialog === signIn ? '[data-signin-first]' : '[data-enroll-first]')).focus();
                     }
 
                     document.querySelectorAll('[data-signin-open]').forEach(function (link) {
                         link.addEventListener('click', function (event) {
                             event.preventDefault();
-                            open(link);
+                            var fromEnroll = !!(enroll && enroll.contains(link));
+                            signInFrom.value = fromEnroll ? '/my-course' : pageFrom;
+                            if (fromEnroll) {
+                                var typed = enroll.querySelector('input[name="email"]').value;
+                                var box = signIn.querySelector('input[name="email"]');
+                                if (typed && !box.value) {
+                                    box.value = typed;
+                                }
+                            }
+                            show(signIn, link);
                         });
                     });
 
-                    dialog.querySelector('[data-dialog-close]').addEventListener('click', function () {
-                        dialog.close();
+                    document.querySelectorAll('[data-enroll-open]').forEach(function (link) {
+                        link.addEventListener('click', function (event) {
+                            event.preventDefault();
+                            if (enroll) {
+                                show(enroll, link);
+                                return;
+                            }
+                            // The enroll page: its own form is right here. Closing returns the
+                            // cursor to the opener, so the name box becomes the opener.
+                            opener = document.querySelector('main [data-enroll-first]') || opener;
+                            signIn.close();
+                        });
                     });
 
-                    dialog.addEventListener('close', function () {
-                        if (opener) {
-                            opener.focus();
+                    [signIn, enroll].forEach(function (dialog) {
+                        if (!dialog) {
+                            return;
                         }
+                        dialog.querySelector('[data-dialog-close]').addEventListener('click', function () {
+                            dialog.close();
+                        });
+                        dialog.addEventListener('close', function () {
+                            // A switch has already opened the other one: the cursor stays there.
+                            if (!isOpen(signIn) && !isOpen(enroll) && opener && !opener.closest('dialog')) {
+                                opener.focus();
+                            }
+                        });
                     });
 
-                    if ('openOnLoad' in dialog.dataset) {
-                        open(null);
+                    var topBarSignIn = document.querySelector('nav [data-signin-open]');
+                    if (enroll && 'openOnLoad' in enroll.dataset) {
+                        opener = document.querySelector('main [data-enroll-open]') || topBarSignIn;
+                        show(enroll, null);
+                    } else if ('openOnLoad' in signIn.dataset) {
+                        opener = topBarSignIn;
+                        show(signIn, null);
                     }
                 })();
             </script>
