@@ -117,9 +117,14 @@ class CourseLandingTest extends TestCase
     #[Test]
     public function enroll_leads_to_the_enroll_step_on_the_course_address(): void
     {
-        $this->get(self::COURSE . '/')
+        $html = $this->get(self::COURSE . '/')
             ->assertSee(__('course.enroll'))
-            ->assertSee('href="' . self::COURSE . '/enroll"', false);
+            ->assertSee('href="' . self::COURSE . '/enroll"', false)
+            ->getContent();
+
+        // For a guest with a script it opens the Enroll pop-up instead (ENROLL-40).
+        $link = $this->part('~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/enroll"[^>]*>~', $html, 'Enroll link');
+        $this->assertStringContainsString('data-enroll-open', $link);
     }
 
     /** COURSE-04 - The menu of every course page has a door to the tool, on the tool's address. */

@@ -16,23 +16,31 @@ const ENROLL = COURSE + '/enroll';
 const MY_COURSE = COURSE + '/my-course';
 const ENROLL_BUTTON = 'main button[type="submit"]';
 const DIALOG = 'dialog[data-signin-dialog]';
+const ENROLL_DIALOG = 'dialog[data-enroll-dialog]';
+const newEmail = () => `e2e-enroll-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`;
 
-/** From the landing page's Enroll button, fill in the enroll page as a stranger. */
+/** Fill in the sign-up boxes, on the enroll page or in the Enroll pop-up, as a stranger. */
+async function fillSignUp(scope, email = newEmail()) {
+    await scope.locator('input[name="name"]').fill('E2E Enrolling Student');
+    await scope.locator('input[name="email"]').fill(email);
+    await scope.locator('input[name="password"]').fill('e2e-enroll-password');
+    await scope.locator('input[name="password_confirmation"]').fill('e2e-enroll-password');
+}
+
+/** The enroll page itself, filled in as a stranger. With a script, Enroll opens the pop-up instead. */
 async function fillEnrollAsGuest(page) {
-    await page.goto(COURSE + '/');
-    await page.locator('main a[href$="/enroll"]').first().click();
-    await expect(page).toHaveURL(ENROLL);
-
-    await page.fill('main input[name="name"]', 'E2E Enrolling Student');
-    await page.fill('main input[name="email"]', `e2e-enroll-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`);
-    await page.fill('main input[name="password"]', 'e2e-enroll-password');
-    await page.fill('main input[name="password_confirmation"]', 'e2e-enroll-password');
+    await page.goto(ENROLL);
+    await fillSignUp(page.locator('main'));
 }
 
 test.describe('Enrolling (spec)', () => {
     test('ENROLL-01 ENROLL-12 COURSE-13 one press from Enroll to my course', async ({ page }) => {
-        await fillEnrollAsGuest(page);
-        await page.locator(ENROLL_BUTTON).click();
+        await page.goto(COURSE + '/');
+        await page.locator('main a[data-enroll-open]').first().click();
+        const dialog = page.locator(ENROLL_DIALOG);
+        await expect(dialog).toBeVisible();
+        await fillSignUp(dialog);
+        await dialog.locator('button[type="submit"]').click();
         await expect(page).toHaveURL(MY_COURSE);
         await expect(page.locator('h1')).toBeVisible();
 
@@ -80,13 +88,164 @@ test.describe('Enrolling (spec)', () => {
         await expect(page.locator('main input[name="password"]')).toHaveValue('');
     });
 
-    test('ENROLL-16 the enroll page shows a usable Google choice first', async ({ page }) => {
+    test('ENROLL-16 the enroll page shows Sign in on top, then a usable Google choice', async ({ page }) => {
         await page.goto(ENROLL);
         const google = page.locator('main a[href*="/sign-in/google"]');
         await expect(google).toBeVisible();
+        const signInTop = (await page.locator('main a[data-signin-open]').boundingBox()).y;
         const googleTop = (await google.boundingBox()).y;
         const nameTop = (await page.locator('main input[name="name"]').boundingBox()).y;
+        expect(signInTop).toBeLessThan(googleTop);
         expect(googleTop).toBeLessThan(nameTop);
+    });
+
+    test('ENROLL-47 on the enroll page, "Enroll for free" in the sign-in pop-up closes it and puts the cursor in the name box', async ({ page }) => {
+        await page.goto(ENROLL);
+        await expect(page.locator(ENROLL_DIALOG)).toHaveCount(0);
+        await page.locator('main a[data-signin-open]').click();
+        await expect(page.locator(DIALOG)).toBeVisible();
+        await page.locator(DIALOG + ' a[data-enroll-open]').click();
+        await expect(page.locator(DIALOG)).toBeHidden();
+        await expect(page).toHaveURL(ENROLL);
+        await expect(page.locator('main input[name="name"]')).toBeFocused();
+    });
+});
+
+test.describe('The Enroll pop-up (spec)', () => {
+    const opener = (page) => page.locator('main a[data-enroll-open]').first();
+    const where = (page) => page.evaluate(() => {
+        const active = document.activeElement;
+        if (active.closest('dialog')) return 'dialog';
+        return active === document.body ? 'browser' : 'page behind';
+    });
+
+    test('ENROLL-40 every Enroll button on the landing page opens the Enroll pop-up', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        await opener(page).click();
+        const dialog = page.locator(ENROLL_DIALOG);
+        await expect(dialog).toBeVisible();
+        await expect(page).toHaveURL(COURSE + '/');
+
+        await dialog.locator('[data-dialog-close]').click();
+        await expect(dialog).toBeHidden();
+        await page.locator('[data-closing] a[data-enroll-open]').click();
+        await expect(dialog).toBeVisible();
+        await expect(page).toHaveURL(COURSE + '/');
+    });
+
+    test('ENROLL-42 switching between Enroll and sign in, with the keyboard', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        await opener(page).focus();
+        await page.keyboard.press('Enter');
+
+        const enroll = page.getByRole('dialog');
+        await expect(enroll).toHaveCount(1);
+        await expect(page.locator(ENROLL_DIALOG)).toBeVisible();
+        await expect(enroll).toHaveAccessibleName(/\S/);
+        await expect(page.locator(ENROLL_DIALOG + ' input[name="name"]')).toBeFocused();
+
+        // Tab never reaches the page behind.
+        for (const key of ['Tab', 'Shift+Tab']) {
+            for (let i = 0; i < 24; i++) {
+                await page.keyboard.press(key);
+                expect(await where(page), `${key} press ${i + 1}`).not.toBe('page behind');
+            }
+        }
+
+        const enrollName = await page.locator(ENROLL_DIALOG).evaluate((d) => document.getElementById(d.getAttribute('aria-labelledby')).textContent.trim());
+        await page.locator(ENROLL_DIALOG + ' a[data-signin-open]').click();
+        await expect(page.locator(ENROLL_DIALOG)).toBeHidden();
+        await expect(page.locator(DIALOG)).toBeVisible();
+        await expect(page.getByRole('dialog')).toHaveCount(1);
+        const signInName = await page.locator(DIALOG).evaluate((d) => document.getElementById(d.getAttribute('aria-labelledby')).textContent.trim());
+        expect(signInName).not.toBe(enrollName);
+        await expect(page.locator(DIALOG + ' input[name="email"]')).toBeFocused();
+        await expect(page).toHaveURL(COURSE + '/');
+
+        await page.locator(DIALOG + ' a[data-enroll-open]').click();
+        await expect(page.locator(DIALOG)).toBeHidden();
+        await expect(page.locator(ENROLL_DIALOG)).toBeVisible();
+        await expect(page.locator(ENROLL_DIALOG + ' input[name="name"]')).toBeFocused();
+
+        await page.keyboard.press('Escape');
+        await expect(page.locator(ENROLL_DIALOG)).toBeHidden();
+        await expect(opener(page)).toBeFocused();
+    });
+
+    test('ENROLL-43 signing in by way of Enroll leads to my course', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        await opener(page).click();
+        await page.locator(ENROLL_DIALOG + ' a[data-signin-open]').click();
+        const dialog = page.locator(DIALOG);
+        await dialog.locator('input[name="email"]').fill(FIXTURE.email);
+        await dialog.locator('input[name="password"]').fill(FIXTURE.password);
+        await dialog.locator('button[type="submit"]').click();
+        await expect(page).toHaveURL(MY_COURSE);
+    });
+
+    test('ENROLL-44 a refused sign-up keeps me in the pop-up, and closing it returns to Enroll', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        await opener(page).click();
+        const dialog = page.locator(ENROLL_DIALOG);
+        await fillSignUp(dialog);
+        await dialog.locator('input[name="password_confirmation"]').fill('another-password');
+        await dialog.locator('button[type="submit"]').click();
+
+        await expect(page).toHaveURL(COURSE + '/');
+        await expect(dialog).toBeVisible();
+        await expect(dialog.locator('[role="alert"]')).toBeVisible();
+        await expect(dialog.locator('input[name="password"]')).toBeFocused();
+        await expect(dialog.locator('input[name="name"]')).toHaveValue('E2E Enrolling Student');
+        await expect(dialog.locator('input[name="password"]')).toHaveValue('');
+
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(opener(page)).toBeFocused();
+    });
+
+    test('ENROLL-44 on a page with no Enroll button, closing after a refusal returns to Sign in', async ({ page }) => {
+        await page.goto(COURSE + '/privacy');
+        await page.locator('nav a[data-signin-open]').click();
+        await page.locator(DIALOG + ' a[data-enroll-open]').click();
+        const dialog = page.locator(ENROLL_DIALOG);
+        await expect(dialog).toBeVisible();
+        await fillSignUp(dialog);
+        await dialog.locator('input[name="name"]').fill('');
+        await dialog.locator('button[type="submit"]').click();
+
+        await expect(page).toHaveURL(COURSE + '/privacy');
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('nav a[data-signin-open]')).toBeFocused();
+    });
+
+    test('ENROLL-49 an email with an account: told to sign in, and Sign in carries the email over', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        await opener(page).click();
+        const dialog = page.locator(ENROLL_DIALOG);
+        await fillSignUp(dialog, FIXTURE.email);
+        await dialog.locator('button[type="submit"]').click();
+
+        await expect(page).toHaveURL(COURSE + '/');
+        await expect(dialog).toBeVisible();
+        await expect(dialog.locator('[role="alert"]')).toBeVisible();
+
+        await dialog.locator('a[data-signin-open]').click();
+        await expect(page.locator(DIALOG)).toBeVisible();
+        await expect(page.locator(DIALOG + ' input[name="email"]')).toHaveValue(FIXTURE.email);
+    });
+});
+
+test.describe('Enrolling without a script (spec)', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('ENROLL-46 Enroll reaches the enroll page, and signing up there leads to my course', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        await page.locator('main a[href$="/enroll"]').first().click();
+        await expect(page).toHaveURL(ENROLL);
+        await fillSignUp(page.locator('main'));
+        await page.locator(ENROLL_BUTTON).click();
+        await expect(page).toHaveURL(MY_COURSE);
     });
 
     test('PRIVACY-07 the data line is visible under the form, and leads to the policy', async ({ page }) => {
@@ -134,10 +293,35 @@ test.describe('Enrolling on a phone (spec)', () => {
         await expectNoSidewaysScroll(page);
     });
 
-    test('ENROLL-31 the Google button and the first sign-up box show without scrolling', async ({ page }) => {
+    test('ENROLL-31 Sign in, the Google button and the first sign-up box show without scrolling', async ({ page }) => {
         await page.goto(ENROLL);
+        await expect(page.locator('main a[data-signin-open]')).toBeInViewport({ ratio: 1 });
         await expect(page.locator('main a[href*="/sign-in/google"]')).toBeInViewport({ ratio: 1 });
         await expect(page.locator('main input[name="name"]')).toBeInViewport({ ratio: 1 });
+    });
+
+    test('ENROLL-48 the Enroll pop-up fits a phone and scrolls inside itself', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        await page.locator('main a[data-enroll-open]').first().click();
+        const dialog = page.locator(ENROLL_DIALOG);
+        await expect(dialog).toBeVisible();
+
+        const box = await dialog.boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(390);
+        await expectNoSidewaysScroll(page);
+        for (const part of ['[data-dialog-close]', 'a[data-signin-open]', 'a[href*="/sign-in/google"]']) {
+            await expect(dialog.locator(part)).toBeInViewport();
+        }
+
+        // A screen too short for the whole pop-up, as with the keyboard up.
+        await page.setViewportSize({ width: 390, height: 360 });
+        const close = dialog.locator('[data-dialog-close]');
+        const scrolls = await dialog.evaluate((d) => d.scrollHeight > d.clientHeight && ['auto', 'scroll'].includes(getComputedStyle(d).overflowY));
+        expect(scrolls).toBe(true);
+        await dialog.evaluate((d) => { d.scrollTop = d.scrollHeight; });
+        await expect(dialog.locator('button[type="submit"]')).toBeInViewport();
+        await expect(close).toBeInViewport();
     });
 
     test('ACCESS-04 the privacy, contact and accessibility pages fit a phone', async ({ page }) => {

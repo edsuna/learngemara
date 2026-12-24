@@ -169,6 +169,12 @@ class SitePagesTest extends TestCase
         $this->assertMatchesRegularExpression('~<dialog[^>]*data-signin-dialog.*?</dialog>~s', $html, 'no sign-in pop-up on the enroll page');
         preg_match('~<dialog[^>]*data-signin-dialog.*?</dialog>~s', $html, $dialog);
         $this->assertStringNotContainsString(e(__('course.data_line')), $dialog[0], 'the pop-up carries the data line');
+
+        // The Enroll pop-up carries the same one line, with its link (round 4).
+        $landing = $this->get(self::COURSE . '/')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('~<dialog[^>]*data-enroll-dialog.*?</dialog>~s', $landing, 'no Enroll pop-up on the landing page');
+        preg_match('~<dialog[^>]*data-enroll-dialog.*?</dialog>~s', $landing, $enroll);
+        $this->assertMatchesRegularExpression($line, $enroll[0], 'the Enroll pop-up does not carry the data line with its link');
     }
 
     /** PRIVACY-08 - The register page carries a notice, from the course and from the tool. */

@@ -195,7 +195,7 @@ Feature: Enrolling
   Scenario: ENROLL-01 - A new person signs up and enrolls in one press        (specified)
     Given I am not signed in
     When I choose Enroll on the course landing page
-    Then I am on the enroll page
+    Then the Enroll pop-up opens, or without a script the enroll page
     And I see boxes for my name, email and password
     When I fill them in and press Enroll
     Then I have an account

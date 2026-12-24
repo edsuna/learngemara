@@ -148,13 +148,15 @@ class EnrollmentTest extends TestCase
             ->assertRedirect(self::MY_COURSE);
     }
 
-    /** ENROLL-16 - Google comes first. */
+    /** ENROLL-16 - Sign in comes first, then Google, before the sign-up boxes. */
     #[Test]
-    public function google_comes_first(): void
+    public function google_comes_before_the_sign_up_boxes(): void
     {
         $main = $this->main($this->get(self::ENROLL)->assertOk()->assertSee(__('course.google_button'))->getContent());
 
+        $signIn = $this->part('~<a[^>]*data-signin-open[^>]*>~', $main, 'Sign in');
         $google = $this->part('~<a[^>]*href="' . preg_quote(self::GOOGLE_FROM_ENROLL, '~') . '"[^>]*>~', $main, 'Google link');
+        $this->assertLessThan(strpos($main, $google), strpos($main, $signIn), '"Already have an account? Sign in" does not come first');
         $this->assertLessThan(strpos($main, $this->box($main, 'name')), strpos($main, $google), 'Google does not come before the sign-up boxes');
     }
 
@@ -170,7 +172,9 @@ class EnrollmentTest extends TestCase
         $this->assertStringContainsString(e(__('course.enroll_welcome')), $main);
 
         $this->assertSame('or sign up with your email', __('course.or_email'));
+        $haveAccount = strpos($main, e(__('course.have_account')));
         $google = strpos($main, self::GOOGLE_FROM_ENROLL);
+        $this->assertTrue($haveAccount !== false && $haveAccount < $google, '"Already have an account? Sign in" does not come before Google');
         $or = strpos($main, e(__('course.or_email')));
         $name = strpos($main, $this->box($main, 'name'));
         $this->assertNotFalse($or, '"or sign up with your email" is missing');
@@ -275,9 +279,10 @@ class EnrollmentTest extends TestCase
 
     /** ENROLL-25 - The enroll page is ready for a second language. */
     #[Test]
-    public function the_enroll_template_is_ready_for_a_second_language(): void
+    #[DataProvider('enrollTemplates')]
+    public function the_enroll_template_is_ready_for_a_second_language(string $file): void
     {
-        $template = File::get(resource_path('views/course/enroll.blade.php'));
+        $template = File::get(resource_path($file));
 
         $text = preg_replace([
             '~\{\{.*?\}\}|\{!!.*?!!\}~s',
@@ -322,6 +327,9 @@ class EnrollmentTest extends TestCase
         $this->assertSame(__('course.enroll_heading'), trim(strip_tags($h1)), 'not the enroll page');
         $this->assertStringContainsString(e(__('auth.google_email_taken')), $main, 'the message is not on the page');
         $this->assertMatchesRegularExpression('~<a[^>]*data-signin-open[^>]*>~', $main, 'no Sign in beside the message');
+        // Beside Sign in, at the top: before Google.
+        $message = strpos($main, e(__('auth.google_email_taken')));
+        $this->assertLessThan(strpos($main, self::GOOGLE_FROM_ENROLL), $message, 'the message is not at the top, beside Sign in');
         $this->assertGuest();
     }
 
@@ -397,6 +405,9 @@ class EnrollmentTest extends TestCase
 
         $this->assertStringContainsString(e(__('course.have_account')), $main, '"Already have an account?" is missing');
         $signIn = $this->part('~<a[^>]*data-signin-open[^>]*>~', $main, 'Sign in on the enroll page');
+        // In that order: Sign in, Google, the sign-up boxes.
+        $this->assertLessThan(strpos($main, self::GOOGLE_FROM_ENROLL), strpos($main, $signIn), 'Sign in is not first');
+        $this->assertLessThan(strpos($main, $this->box($main, 'name')), strpos($main, self::GOOGLE_FROM_ENROLL), 'Google is not before the boxes');
         $this->assertStringContainsString('href="' . self::SIGN_IN . '?from=%2Fenroll"', $signIn, 'without a script, Sign in does not reach the sign-in page');
         $this->assertMatchesRegularExpression('~<dialog[^>]*data-signin-dialog~', $html, 'there is no pop-up to open');
 
@@ -514,6 +525,204 @@ class EnrollmentTest extends TestCase
     private function pledgeDateMayBeEmpty(): bool
     {
         return (bool) collect(Schema::getColumns('enrollments'))->firstWhere('name', 'pledge_at')['nullable'];
+    }
+
+    public static function enrollTemplates(): array
+    {
+        return [
+            'the page' => ['views/course/enroll.blade.php'],
+            'the shared form' => ['views/components/course/enroll-form.blade.php'],
+            'the pop-up' => ['views/components/course/enroll-dialog.blade.php'],
+        ];
+    }
+
+    /** The Enroll pop-up on a page, or null when the page has none. */
+    private function enrollDialog(string $html): ?string
+    {
+        return preg_match('~<dialog[^>]*data-enroll-dialog.*?</dialog>~s', $html, $m) ? $m[0] : null;
+    }
+
+    /** The sign-in pop-up on a page, or null when the page has none. */
+    private function signInDialog(string $html): ?string
+    {
+        return preg_match('~<dialog[^>]*data-signin-dialog.*?</dialog>~s', $html, $m) ? $m[0] : null;
+    }
+
+    /** Signing up from the Enroll pop-up on a page. */
+    private function signUpFromPopUp(string $page, array $form = [])
+    {
+        return $this->post(self::ENROLL, array_merge($this->signUpForm(), ['from' => $page, 'via' => 'dialog'], $form));
+    }
+
+    /** ENROLL-40 - Every Enroll button on the landing page opens the Enroll pop-up for a guest; signed in, there is none. */
+    #[Test]
+    public function every_enroll_button_opens_the_enroll_pop_up(): void
+    {
+        $html = $this->get(self::COURSE . '/')->assertOk()->getContent();
+
+        preg_match_all('~<a[^>]*href="' . preg_quote(self::ENROLL, '~') . '"[^>]*>~', $this->main($html), $links);
+        $this->assertCount(2, $links[0], 'the landing page does not have its two Enroll buttons');
+        foreach ($links[0] as $link) {
+            $this->assertStringContainsString('data-enroll-open', $link, 'an Enroll button does not open the pop-up');
+        }
+        $this->assertNotNull($this->enrollDialog($html), 'no Enroll pop-up on the landing page');
+
+        $signedIn = $this->actingAs(User::factory()->create())->get(self::COURSE . '/')->assertOk()->getContent();
+        $this->assertNull($this->enrollDialog($signedIn), 'an Enroll pop-up for someone signed in');
+        $this->assertStringContainsString(e(__('course.go_to_my_course')), $signedIn);
+    }
+
+    /** ENROLL-41 - The Enroll pop-up's order. */
+    #[Test]
+    public function the_enroll_pop_ups_order(): void
+    {
+        $dialog = $this->enrollDialog($this->get(self::COURSE . '/')->assertOk()->getContent());
+        $this->assertNotNull($dialog, 'no Enroll pop-up');
+
+        $this->assertMatchesRegularExpression('~<dialog[^>]*aria-labelledby="([^"]+)"~', $dialog);
+        preg_match('~aria-labelledby="([^"]+)"~', $dialog, $id);
+        $heading = $this->part('~<h2[^>]*id="' . preg_quote($id[1], '~') . '"[^>]*>(.*?)</h2>~s', $dialog, 'the pop-up\'s heading');
+        $this->assertSame(__('course.enroll_heading'), trim(strip_tags($heading)));
+        $this->assertMatchesRegularExpression('~<button[^>]*data-dialog-close~', $dialog, 'no close button');
+        $this->assertStringNotContainsString(e(__('course.enroll_welcome')), $dialog, 'the pop-up has a welcome line');
+
+        $order = [
+            'Already have an account? Sign in' => strpos($dialog, e(__('course.have_account'))),
+            'Continue with Google' => strpos($dialog, self::GOOGLE_FROM_ENROLL),
+            'or sign up with your email' => strpos($dialog, e(__('course.or_email'))),
+            'the name box' => strpos($dialog, $this->box($dialog, 'name')),
+            'the confirm box' => strpos($dialog, $this->box($dialog, 'password_confirmation')),
+            'the Enroll button' => strpos($dialog, $this->part('~<button[^>]*type="submit"[^>]*>~', $dialog, 'Enroll button')),
+            'the data line' => strpos($dialog, e(__('course.data_line'))),
+        ];
+        $previous = -1;
+        foreach ($order as $what => $at) {
+            $this->assertNotFalse($at, "$what is missing from the pop-up");
+            $this->assertGreaterThan($previous, $at, "$what is out of order");
+            $previous = $at;
+        }
+        $this->assertMatchesRegularExpression('~<a[^>]*data-signin-open[^>]*>~', $dialog, 'Sign in at the top does not switch');
+    }
+
+    /** ENROLL-43 - Signing up from the pop-up leads to my course. */
+    #[Test]
+    public function signing_up_from_the_pop_up_leads_to_my_course(): void
+    {
+        $this->get(self::COURSE . '/')->assertOk();
+        $this->signUpFromPopUp('/')->assertRedirect(self::MY_COURSE);
+
+        $user = User::where('email', 'new-student@example.test')->first();
+        $this->assertNotNull($user);
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->enrollment);
+    }
+
+    /** ENROLL-43 - Signing in by way of Enroll leads to my course. */
+    #[Test]
+    public function signing_in_by_way_of_enroll_leads_to_my_course(): void
+    {
+        $user = $this->accountHolder();
+
+        // The switch sends my course as the page to return to.
+        $this->post(self::SIGN_IN, ['email' => $user->email, 'password' => 'a-good-password', 'from' => '/my-course', 'via' => 'dialog'])
+            ->assertRedirect(self::MY_COURSE);
+        $this->get(self::MY_COURSE)->assertOk();
+        $this->assertNotNull($user->fresh()->enrollment);
+    }
+
+    /** ENROLL-44 - A refused sign-up keeps me in the pop-up, with the messages in it and the first problem focused. */
+    #[Test]
+    public function a_refused_sign_up_keeps_me_in_the_pop_up(): void
+    {
+        $users = User::count();
+
+        $this->signUpFromPopUp('/', ['password_confirmation' => 'another-password'])->assertRedirect(self::COURSE);
+        $html = $this->get(self::COURSE . '/')->assertOk()->getContent();
+
+        $dialog = $this->enrollDialog($html);
+        $this->assertNotNull($dialog, 'no Enroll pop-up');
+        $this->assertMatchesRegularExpression('~<dialog[^>]*data-open-on-load~', $dialog, 'the pop-up is not opened again');
+        $this->assertStringContainsString(e(__('course.passwords_differ')), $dialog, 'the message is not in the pop-up');
+        $alert = $this->part('~<[a-z]+[^>]*role="alert"[^>]*>~', $dialog, 'message');
+        $this->assertStringContainsString('bg-wash', $alert);
+        $this->assertStringContainsString('border-ruling', $alert);
+        $this->assertStringContainsString('autofocus', $this->box($dialog, 'password'), 'the first box with a problem is not focused');
+        $this->assertSame(1, substr_count($html, ' autofocus'), 'not exactly one box is focused');
+        $this->assertStringContainsString('value="New Student"', $this->box($dialog, 'name'));
+        $this->assertStringContainsString('value="new-student@example.test"', $this->box($dialog, 'email'));
+        $this->assertDoesNotMatchRegularExpression('~<input[^>]*type="password"[^>]*value="[^"]+"~', $dialog, 'a password box is not empty');
+
+        $this->assertStringNotContainsString(e(__('course.passwords_differ')), $this->signInDialog($html) ?? '', 'the sign-in pop-up shows the message');
+        $this->assertStringNotContainsString(e(__('course.passwords_differ')), $this->main($html), 'the message shows on the page behind');
+        $this->assertSame($users, User::count());
+        $this->assertGuest();
+
+        // On a page with no Enroll button the pop-up opens again there too.
+        $this->signUpFromPopUp('/privacy', ['name' => ''])->assertRedirect(self::COURSE . '/privacy');
+        $this->assertMatchesRegularExpression('~<dialog[^>]*data-open-on-load~', $this->enrollDialog($this->get(self::COURSE . '/privacy')->getContent()) ?? '');
+    }
+
+    /** ENROLL-45 - Google from the Enroll pop-up goes by way of the enroll page. */
+    #[Test]
+    public function google_from_the_enroll_pop_up_goes_by_way_of_the_enroll_page(): void
+    {
+        $dialog = $this->enrollDialog($this->get(self::COURSE . '/')->assertOk()->getContent());
+        $this->assertNotNull($dialog, 'no Enroll pop-up');
+        $google = html_entity_decode($this->part('~<a[^>]*href="([^"]*/sign-in/google[^"]*)"~', $dialog, 'Google in the pop-up'));
+        $this->assertSame(self::GOOGLE_FROM_ENROLL, $google);
+    }
+
+    /** ENROLL-46 - Without a script, Enroll reaches the enroll page, and signing up there leads to my course. */
+    #[Test]
+    public function without_a_script_enroll_reaches_the_enroll_page(): void
+    {
+        $main = $this->main($this->get(self::COURSE . '/')->assertOk()->getContent());
+        $this->assertMatchesRegularExpression('~<a[^>]*href="' . preg_quote(self::ENROLL, '~') . '"~', $main);
+
+        $this->get(self::ENROLL)->assertOk();
+        $this->post(self::ENROLL, $this->signUpForm())->assertRedirect(self::MY_COURSE);
+    }
+
+    /** ENROLL-47 - No Enroll pop-up on the enroll page, the sign-in page, for someone signed in, or on the click-through. */
+    #[Test]
+    public function where_the_enroll_pop_up_is_not(): void
+    {
+        $enroll = $this->get(self::ENROLL)->assertOk()->getContent();
+        $this->assertNull($this->enrollDialog($enroll), 'an Enroll pop-up on the enroll page');
+        $signIn = $this->signInDialog($enroll);
+        $this->assertNotNull($signIn, 'no sign-in pop-up on the enroll page');
+        $this->assertMatchesRegularExpression('~<a[^>]*data-enroll-open[^>]*>~', $signIn, '"Enroll for free" does not act in the pop-up');
+
+        $page = $this->get(self::SIGN_IN)->assertOk()->getContent();
+        $this->assertNull($this->enrollDialog($page), 'an Enroll pop-up on the sign-in page');
+        $this->assertMatchesRegularExpression('~<a[^>]*href="' . preg_quote(self::ENROLL, '~') . '"[^>]*>\s*' . preg_quote(e(__('course.enroll_for_free')), '~') . '~', $page);
+
+        config()->set('course.screens', true);
+        foreach (['/screens', '/screens/my-course/in-progress', '/screens/lesson/intro'] as $screen) {
+            $this->assertNull($this->enrollDialog($this->get(self::COURSE . $screen)->assertOk()->getContent()), "an Enroll pop-up on $screen");
+        }
+
+        $this->actingAs(User::factory()->create());
+        foreach (['/', '/privacy'] as $path) {
+            $this->assertNull($this->enrollDialog($this->get(self::COURSE . $path)->assertOk()->getContent()), "an Enroll pop-up on $path for someone signed in");
+        }
+    }
+
+    /** ENROLL-49 - An email that already has an account, in the Enroll pop-up: refused there, told to sign in. */
+    #[Test]
+    public function an_email_that_already_has_an_account_in_the_enroll_pop_up(): void
+    {
+        $this->accountHolder(['email' => 'taken@example.test']);
+        $users = User::count();
+
+        $this->signUpFromPopUp('/', ['email' => 'taken@example.test'])->assertRedirect(self::COURSE);
+        $dialog = $this->enrollDialog($this->get(self::COURSE . '/')->assertOk()->getContent());
+
+        $this->assertNotNull($dialog, 'no Enroll pop-up');
+        $this->assertMatchesRegularExpression('~<dialog[^>]*data-open-on-load~', $dialog);
+        $this->assertStringContainsString(e(__('course.email_taken')), $dialog, 'the message is not in the pop-up');
+        $this->assertStringContainsString('value="taken@example.test"', $this->box($dialog, 'email'), 'the email typed is not kept');
+        $this->assertSame($users, User::count());
     }
 
     /** The first match of a pattern, failing the test with a clear name when it is absent. */
