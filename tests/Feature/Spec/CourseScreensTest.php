@@ -609,7 +609,7 @@ class CourseScreensTest extends TestCase
             $this->assertSame($exercises, $button['href']);
         }
         $this->assertSame([true, false], array_column($buttons, 'main'), 'only the first button is the main action');
-        $this->assertSame(1, substr_count($main, 'data-main-action'), 'one main action on the page');
+        $this->assertSame(1, preg_match_all('~<[^>]*\bdata-main-action\b~', $main), 'one main action on the page');
 
         $video = strpos($main, 'data-video-slot');
         $text = strpos($main, 'data-lesson-text');
