@@ -31,8 +31,9 @@ with Avigail's rulings of 2026-12-23, changed these screens again:
   go on [00:28:22–00:29:08]. This replaces "nothing is locked, later units can be opened"
   (2026-08-25, confirmed 2026-12-21).
 - The video is large, and the video and the text are no longer side by side [00:38:29–00:39:09]. The
-  text sits under the video (Avigail, 2026-12-23). David is to choose between two layouts for the
-  button to the exercises [00:39:58–00:40:54].
+  text sits under the video (Avigail, 2026-12-23). The meeting left David a choice of two layouts
+  for the button to the exercises [00:39:58–00:40:54]; on 2026-12-24 Avigail combined them into one
+  (see A lesson), so there is no layout left to choose.
 - The first lesson asks the stage of life and holds the pledge, both moved from the enroll page
   [01:01:48] (the pledge: Avigail, 2026-12-23).
 - The review of the answers uses fewer and smaller words, with a mark that shows at a glance that
@@ -63,8 +64,7 @@ index it, and every click-through screen carries a visible "sample" mark, so nob
 lesson for David's.
 
 The states are: the course page before the first lesson, in progress, and with the current lesson
-watched and its exercises not done; a lesson in each of the two layouts, and the second at the end
-of the video; the first lesson's questions and the end of the first lesson; a lesson's exercises,
+watched and its exercises not done; a lesson, and the same lesson at the end of the video; the first lesson's questions and the end of the first lesson; a lesson's exercises,
 with a multiple-choice exercise also shown with the correct answer picked and with a wrong one
 picked; the review of the answers; and the finished page with a goal and without one. One lesson
 screen stands for every lesson: the first lesson looks the same as the others [00:36:45].
@@ -152,24 +152,32 @@ never taller than the window, so a student who scrolls to it sees the whole vide
 limit is set once as a named size in the stylesheet. Avigail: "the video would take up most of the
 screen" [00:39:14]; David agreed the video is larger [00:38:29–00:38:42].
 
-Two layouts, so David can compare them; he chooses:
+One layout, combining the two shown to David on 2026-12-22. Avigail, 2026-12-24: "I think we can
+combine all three. We can have video, start the exercise, read it as text, start the exercise, and
+when the video ends, start the exercise and refresh." From the top:
 
-- Layout one: the video, the button "Start the exercises" under it, and the text under that.
-- Layout two: the video and the text under it. When the video ends, a panel appears over the video
-  with "Go to the exercises" and "Rewatch", as an end screen does on a video site. The button to the
-  exercises is also under the text, so a student who reads instead of watching reaches the
-  exercises.
+- the video;
+- the button "Start the exercises";
+- the lesson as text;
+- the button "Start the exercises" again, so a student who reads instead of watching reaches the
+  exercises without scrolling back.
 
-There is no real video yet, so the click-through shows layout two's end as its own state, and
-Rewatch there leads back to layout two before the end. Only that state is proven. How a real page
-learns that a video ended depends on the video's format, which David has not set; the landing
-page's video today is a slideshow page in a frame, which tells the page nothing. Nothing detects the
-end of a video yet, and David chooses a layout knowing this.
+Both buttons have the same words and open the first exercise. The first is the page's main action.
+When the video ends, a panel appears over it with "Go to the exercises" and "Rewatch", as an end
+screen does on a video site. "Go to the exercises" was learngemara-7b's ruling on 2026-12-23, so the
+course uses one word, "exercises"; "Rewatch" came from the screens window's plan the same day.
+Avigail has seen both in the pictures and has not changed them (learngemara-7b, 2026-12-24).
+
+There is no real video yet, so the click-through shows the end of the video as its own state, and
+Rewatch there leads back to the lesson before the end. Only that state is proven. A real page can
+show the end screen only once David's video format lets the page know that the video ended; the
+landing page's video today is a slideshow page in a frame, which tells the page nothing. Nothing
+detects the end of a video yet.
 
 On a laptop screen, checked at 1366 by 650 pixels (the browser area of a 1366 by 768 laptop), the
 title is in view on opening, and the whole video fits in the window once scrolled to. The button
-under the video in layout one may need scrolling; in layout two's end state both buttons sit on the
-video, so they are in view whenever the video is. A large video wins over the button being in view:
+under the video may need scrolling; at the end of the video both buttons sit on the video, so they
+are in view whenever the video is. A large video wins over the button being in view:
 Avigail called fitting the screen "less important because the movie size might change"
 (2026-12-22) and dropped the point in the meeting [00:54:37] (learngemara-7b for Avigail,
 2026-12-23). The text is reached by scrolling: with a whole lesson as text, scrolling has a reason
@@ -245,6 +253,8 @@ These IDs are retired and are not reused:
 
 - MYCOURSE-02 showed the goal on the course page. The goal moves to the first lesson and the finished
   page (Avigail, 2026-12-22); MYCOURSE-05 says the course page shows none.
+- LESSON-09 described layout one and LESSON-10 layout two, for David to choose between. Avigail
+  combined them into one layout on 2026-12-24; LESSON-12 and LESSON-13 describe it.
 
 ---
 
@@ -259,7 +269,7 @@ Feature: Course screens
     When I open "/screens" on the course address
     Then I see a link to each course screen and each of its states
     And among them the course page before the first lesson, in progress, and with the current lesson watched and its exercises not done
-    And one lesson in layout one, in layout two, and in layout two at the end of the video
+    And one lesson, and the same lesson at the end of the video
     And the first lesson's five questions and the end of the first lesson
     And a multiple-choice exercise with the correct answer picked and with a wrong one picked
     And the finished page with a goal and without one
@@ -441,30 +451,31 @@ Feature: Course screens
     Then its title is in view without scrolling
     And the video is as wide as the page's content, or as tall as the window allows
     And once I scroll to the video, the whole of it is in the window
-    When I open a lesson in layout two at the end of the video and scroll to the video
+    When I open a lesson at the end of the video and scroll to the video
     Then both buttons on it are in the window
-
-  Scenario: LESSON-09 - Layout one puts the exercises button under the video  (specified)
-    Given the screens setting is on
-    When I open a lesson in layout one
-    Then under the video is the button "Start the exercises"
-    And the lesson text is under the button
-
-  Scenario: LESSON-10 - Layout two shows an end screen on the video           (specified)
-    Given the screens setting is on
-    When I open a lesson in layout two
-    Then there is no button on the video
-    And the lesson text is under the video, with a button to the exercises after it
-    When I open the same lesson at the end of the video
-    Then "Go to the exercises" and "Rewatch" are on the video
-    And "Go to the exercises" opens the first exercise
-    And "Rewatch" opens the lesson in layout two before the end
 
   Scenario: LESSON-11 - The sugya question shows an example in its box        (specified)
     When I reach the first lesson's sugya question
     Then the empty box shows "For example: Moed Katan, daf bet, amud alef"
     And the example goes away when I type
     And it is not sent as my answer
+
+  Scenario: LESSON-12 - A lesson offers the exercises under the video and under the text (specified)
+    Given the screens setting is on
+    When I open a lesson
+    Then I see, from the top, the video, the button "Start the exercises", the lesson text, and the button "Start the exercises" again
+    And there is no button on the video
+    And both buttons open the first exercise
+    And only the first is the page's main action
+
+  Scenario: LESSON-13 - At the end of the video, the exercises or watch again  (specified)
+    Given the screens setting is on
+    When I open a lesson at the end of the video
+    Then "Go to the exercises" and "Rewatch" are on the video
+    And the two "Start the exercises" buttons are still under the video and under the text
+    And "Go to the exercises" opens the first exercise
+    And "Rewatch" opens the lesson before the end
+    And a video slot shows no end screen unless asked, because nothing detects the end of a real video yet
 
   # US-C9
   Scenario: FINISHED-01 - The finished page shows my goal and hands me the tool (specified)

@@ -18,6 +18,13 @@ Enrolling is specified in `enrollment.md`, and the privacy, contact and accessib
 
 ## Wording
 
+The course is called "How to Learn Gemara". Avigail, 2026-12-24: "Let's call it How to Learn
+Gemara." It replaces "The Analytic Skillset Course". The name is the landing page's title: its
+browser tab, the title a shared link shows, and the title of its video frame. The browser tab, as on
+every page of the site, ends with a dash and the site's name setting, so it reads "How to Learn
+Gemara - " and that name; the shared-link title and the frame's title are the name alone. The
+tool keeps its own name, "Analytic Skillset Tool", which is David's.
+
 The course pages say "Sign in". The tool's top bar keeps "Log in" (`HOME-03`).
 
 ## Going to the tool
@@ -241,4 +248,11 @@ Feature: Course landing page
     When I open the landing page or the intake form
     Then every button has the same fully rounded ends
     And so does Sign in, or Sign out, in the top bar
+
+  Scenario: COURSE-22 - The course is called How to Learn Gemara            (specified)
+    When I open the landing page
+    Then the browser tab reads "How to Learn Gemara", a dash, and the site's name setting
+    And the title a shared link shows is "How to Learn Gemara"
+    And the video frame, when there is one, is titled "How to Learn Gemara"
+    And "The Analytic Skillset Course" is nowhere on the page
 ```
