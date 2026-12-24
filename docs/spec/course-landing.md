@@ -111,6 +111,7 @@ Feature: Course landing page
     When I open the course landing page
     Then there is an Enroll link near the top of the page
     And it leads to "/enroll" on the course address
+    And for someone not signed in, with a script, it opens the Enroll pop-up instead (ENROLL-40)
 
   # US-W1
   Scenario: COURSE-04 - There is a door to the tool                           (specified)

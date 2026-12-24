@@ -35,32 +35,84 @@ first page's row instead of failing.
 
 | Who presses Enroll | What they get |
 |---|---|
-| New, not signed in | The enroll page. Sign up or Google: account made, signed in, enrolled, on My course |
-| Has an account, not signed in | The enroll page. Sign in (the pop-up) or Google: signed in, enrolled, on My course |
+| New, not signed in | The Enroll pop-up. Sign up or Google: account made, signed in, enrolled, on My course |
+| Has an account, not signed in | The Enroll pop-up. "Sign in" at its top switches to the sign-in pop-up; signing in, or Google: signed in, enrolled, on My course |
 | Signed in, never enrolled | Enrolled on arrival, so Enroll leads straight to My course |
-| Enrolled, not signed in | The enroll page. Sign in: on My course |
-| Enrolled and signed in | No page: straight to My course |
+| Enrolled, not signed in | The Enroll pop-up. Sign in: on My course |
+| Enrolled and signed in | No pop-up: Enroll is "Go to my course" |
+
+Avigail, 2026-12-24: "If I'm already signed in, enroll is just one click and nothing happens, right?" It is:
+signed in, Enroll leads straight to My course.
+
+## The Enroll pop-up (Avigail, 2026-12-24)
+
+Avigail, 2026-12-24: "Both enroll and sign in should be pop-up windows." And: "if I'm not signed in, but
+I do have an account, so enroll should be a pop-up window, and I should be clear already have an
+account. It should be on top, not on the bottom." She keeps the name: "we call it enroll, but that's
+fine."
+
+Every Enroll button on a course page opens the Enroll pop-up over the page for someone not signed in:
+the landing page's button near the top and the one in its closing panel. It is the browser's own
+dialog, like the sign-in pop-up (`course-signin.md`), and is a second dialog beside it. It holds, in
+this order:
+
+1. The heading "Enroll in the free Gemara course" and a close button. No welcome line.
+2. "Already have an account? Sign in".
+3. "Continue with Google".
+4. "or sign up with your email", then name, email, password and confirm password, and the Enroll
+   button.
+5. The one line: "We do not sell your data or share it for advertising. Read our Privacy Policy."
+
+- When it opens, the cursor is in its first box, the name box, and the page behind cannot be reached.
+  A screen reader announces it by its heading.
+- "Sign in" at its top switches to the sign-in pop-up without leaving the page: the Enroll pop-up
+  closes, the sign-in pop-up opens, is announced by its own name, and the cursor is in its email box.
+  "No account yet? Enroll for free" in the sign-in pop-up switches back the same way.
+- Escape or a close button closes whichever is open, and the cursor goes back to the button on the
+  page that first opened them.
+- Signing up from the pop-up leads to My course, as from the enroll page. Signing in after switching
+  from Enroll to Sign in also leads to My course.
+- A refused sign-up reloads the page with the Enroll pop-up open and the messages beside their boxes,
+  the first box with a problem focused, and the name and email kept. Closing it then puts the cursor on
+  the page's first Enroll button, or on the top bar's "Sign in" where the page has none.
+- An email that already has an account, typed into the pop-up, is refused like any other problem:
+  the pop-up opens again with "An account with this email already exists. Sign in instead." beside the
+  email box. "Sign in" at the pop-up's top then switches to the sign-in pop-up with that email already
+  in its email box. Any switch from Enroll to sign in carries the email typed, when the sign-in email
+  box is still empty.
+- Google from the pop-up comes back through the enroll page, and on to My course. If Google refuses an
+  email with a password account, the person lands on the enroll page with that message (ENROLL-26), not
+  back in the pop-up: David's Google code stays as it is.
+- On a phone the pop-up is never wider than the screen. Its top row, the heading and the close button,
+  stays in view, and the rest scrolls inside it, so with the keyboard up every box and the Enroll button
+  can be reached.
+- Without a script, every Enroll button is a plain link to the enroll page.
+
+There is no Enroll pop-up on the enroll page itself, on the sign-in page, on the design click-through,
+or for anyone signed in. On the enroll page, "Enroll for free" in the sign-in pop-up closes the pop-up
+and puts the cursor in the page's name box. On the sign-in page it stays a link to the enroll page.
 
 ## The page
 
-`/enroll` on the course address, in the course layout with the shared course parts. Only someone not
-signed in sees it. In this order:
+`/enroll` on the course address, in the course layout with the shared course parts, for a browser with
+no script and for anyone sent here. Only someone not signed in sees it. It holds the same form as the
+pop-up, from one shared part, in the same order:
 
 1. The heading "Enroll in the free Gemara course", and under it "Create an account to begin learning
    and save your progress."
-2. "Continue with Google".
-3. "or sign up with your email", then name, email, password and confirm password, and the Enroll
-   button.
-4. "Already have an account? Sign in". Sign in opens the sign-in pop-up over this page
+2. "Already have an account? Sign in". Sign in opens the sign-in pop-up over this page
    (`course-signin.md`). Without a script it is a plain link to the sign-in page, which brings the
    person back here, and from here to My course.
+3. "Continue with Google".
+4. "or sign up with your email", then name, email, password and confirm password, and the Enroll
+   button.
 5. One line under the form: "We do not sell your data or share it for advertising. Read our Privacy
    Policy."
 
 There is no stage of life, no goal, no pledge and no choice of modes on this page.
 
-On a phone the page keeps the text size and has less empty space, so the Google button and the first
-box show without scrolling.
+On a phone the page keeps the text size and has less empty space, so "Sign in", the Google button and
+the first box show without scrolling.
 
 ## Google
 
@@ -68,7 +120,7 @@ box show without scrolling.
 comes back to the enroll page, which sends an enrolled person on to My course.
 
 If Google refuses because the email already has a password account (AUTH-38), the person comes back
-to the enroll page with that message beside "Sign in". They do not meet the sign-in page.
+to the enroll page with that message beside "Sign in", at the top. They do not meet the sign-in page.
 
 ## When the form is refused
 
@@ -168,10 +220,11 @@ Feature: Enrolling
     Then I am on my course page
 
   # US-W3
-  Scenario: ENROLL-16 - Google comes first                                    (specified)
+  Scenario: ENROLL-16 - Google comes before the sign-up boxes                 (specified)
     Given I am not signed in
     When I open the enroll page
-    Then "Continue with Google" comes before the sign-up boxes
+    Then "Already have an account? Sign in" comes first
+    And "Continue with Google" comes after it and before the sign-up boxes
 
   # US-W1
   Scenario: ENROLL-18 - The enroll page and my course page fit a phone        (specified)
@@ -184,6 +237,7 @@ Feature: Enrolling
     When I open the enroll page not signed in
     Then its heading is "Enroll in the free Gemara course"
     And under it "Create an account to begin learning and save your progress."
+    And "Already have an account? Sign in" comes before Google
     And "or sign up with your email" stands between Google and the sign-up boxes
     And nothing on the page says "about you"
     And nothing on the page asks my age
@@ -232,14 +286,14 @@ Feature: Enrolling
     And I am not signed in and on the enroll page
     When I continue with Google using that email
     Then I am on the enroll page
-    And I see a message telling me to sign in with my password, beside "Sign in"
+    And I see a message telling me to sign in with my password, beside "Sign in" at the top
     And I am not signed in
 
   # US-W1
   Scenario: ENROLL-31 - On a phone, the page starts without empty space       (specified)
     Given a phone-width screen
     When I open the enroll page not signed in
-    Then the Google button and the first sign-up box show without scrolling
+    Then "Sign in", the Google button and the first sign-up box show without scrolling
 
   # US-W3, US-W4
   Scenario: ENROLL-33 - Signed in on the course address means enrolled        (specified)
@@ -268,7 +322,7 @@ Feature: Enrolling
 
   Scenario: ENROLL-35 - The enroll page holds only sign in and sign up        (specified)
     When I open the enroll page not signed in
-    Then I see "Continue with Google", the sign-up boxes and "Already have an account? Sign in"
+    Then I see "Already have an account? Sign in", "Continue with Google" and the sign-up boxes, in that order
     And there is no stage of life, no goal, no pledge and no choice of modes
     When I choose Sign in
     Then the sign-in pop-up opens over the enroll page
@@ -310,4 +364,112 @@ Feature: Enrolling
     When it is rolled back while an enrollment has no pledge date
     Then the rollback stops with a message
     And no pledge date is filled in
+
+  # US-W3
+  Scenario: ENROLL-40 - Every Enroll button opens the Enroll pop-up          (specified)
+    Given I am not signed in
+    When I choose Enroll near the top of the landing page
+    Then the Enroll pop-up opens over the landing page
+    And the address does not change
+    When I close it and choose Enroll in the closing panel
+    Then the Enroll pop-up opens again
+    Given I am signed in
+    Then the landing page offers "Go to my course" instead, and no Enroll pop-up
+
+  # US-W3
+  Scenario: ENROLL-41 - The Enroll pop-up's order                             (specified)
+    When I open the Enroll pop-up
+    Then its heading is "Enroll in the free Gemara course", with a close button and no welcome line
+    And "Already have an account? Sign in" comes first
+    And then "Continue with Google"
+    And then "or sign up with your email", the name, email, password and confirm boxes, and the Enroll button
+    And then the line that we do not sell my data, with the privacy link
+
+  # US-W3, US-W5
+  Scenario: ENROLL-42 - Switching between Enroll and sign in without leaving the page (specified)
+    Given the Enroll pop-up is open, opened with the keyboard
+    Then a dialog named "Enroll in the free Gemara course" is open and the cursor is in the name box
+    When I choose "Sign in" at its top
+    Then the Enroll pop-up is closed
+    And a dialog named "Sign in" is open, with the cursor in the email box
+    And the address did not change
+    When I choose "Enroll for free" in it
+    Then the sign-in pop-up is closed and the Enroll pop-up is open, with the cursor in the name box
+    When I press Escape
+    Then no pop-up is open and the cursor is on the Enroll button I first chose
+    And Tab never reaches the page behind while a pop-up is open
+
+  # US-W3
+  Scenario: ENROLL-43 - Signing up, or signing in by way of Enroll, leads to my course (specified)
+    Given I am not signed in and the Enroll pop-up is open on the landing page
+    When I fill in the sign-up boxes and press Enroll
+    Then I have an account, I am signed in and enrolled, and I am on my course page
+    Given another person with an account opens the Enroll pop-up and switches to Sign in
+    When they sign in
+    Then they are enrolled and on my course page
+
+  # US-W3
+  Scenario: ENROLL-44 - A refused sign-up keeps me in the pop-up              (specified)
+    Given the Enroll pop-up is open on the landing page
+    When I sign up with passwords that do not match
+    Then I am on the landing page with the Enroll pop-up open
+    And the message is beside the box, inside the pop-up, on a tinted panel
+    And the first box with a problem is focused
+    And my name and email are still there and the password boxes are empty
+    And no account is created
+    And the sign-in pop-up does not show the message
+    When I close the pop-up
+    Then the cursor is on the landing page's first Enroll button
+    Given a page with no Enroll button, such as the privacy page, where a sign-up was refused in the pop-up
+    When I close the pop-up
+    Then the cursor is on "Sign in" in the top bar
+
+  # US-W3
+  Scenario: ENROLL-45 - Google from the Enroll pop-up                         (specified)
+    # The test fakes Google.
+    Given I am not signed in and the Enroll pop-up is open on the landing page
+    When I continue with Google and it succeeds
+    Then I am signed in, enrolled and on my course page
+    When another person's Google email already has a password account
+    Then they land on the enroll page with the message beside "Sign in"
+
+  Scenario: ENROLL-46 - Without a script, Enroll reaches the enroll page      (specified)
+    Given scripts are off
+    And I am not signed in on the landing page
+    When I choose Enroll
+    Then I am on the enroll page
+    When I sign up there
+    Then I am on my course page
+
+  Scenario: ENROLL-47 - Where the Enroll pop-up is not                        (specified)
+    When I open the enroll page
+    Then there is no Enroll pop-up on it
+    And "Enroll for free" in its sign-in pop-up closes the pop-up and puts the cursor in the name box
+    When I open the sign-in page
+    Then there is no Enroll pop-up, and "Enroll for free" is a link to the enroll page
+    When I am signed in on a course page
+    Then there is no Enroll pop-up
+    Given the screens setting is on
+    When I open a click-through screen
+    Then there is no Enroll pop-up
+
+  # US-W1
+  Scenario: ENROLL-48 - The Enroll pop-up fits a phone                        (specified)
+    Given a phone-width screen
+    When I open the Enroll pop-up
+    Then it is no wider than the screen and the page does not scroll sideways
+    And its close button, "Sign in" and the Google button can be reached
+    When the screen is too short for the whole pop-up, as with the keyboard up
+    Then the pop-up scrolls inside itself, its close button stays in view, and the Enroll button can be reached
+
+  # US-W3, US-W5
+  Scenario: ENROLL-49 - An email that already has an account, in the Enroll pop-up (specified)
+    Given an account exists for my email
+    And the Enroll pop-up is open on the landing page
+    When I sign up with that email
+    Then I am on the landing page with the Enroll pop-up open
+    And beside the email box I am told an account with this email exists and to sign in instead
+    And no account is created
+    When I choose "Sign in" at the pop-up's top
+    Then the sign-in pop-up is open with my email already in its email box
 ```

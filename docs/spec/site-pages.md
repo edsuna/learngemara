@@ -77,8 +77,8 @@ Feature: Privacy
     When I open any course page
     Then the footer has a link with the word "Privacy" that leads to the policy
 
-  Scenario: PRIVACY-07 - The enroll page carries one line about data         (specified)
-    When I open the enroll page
+  Scenario: PRIVACY-07 - The enroll page and pop-up carry one line about data (specified)
+    When I open the enroll page, or the Enroll pop-up
     Then under the form one line says we do not sell my data or share it for advertising
     And it links to the privacy policy
     And the sign-in pop-up carries no such line

@@ -23,7 +23,9 @@ dialog: no library. It holds, in this order:
 - "Or sign in with your email:", the email and password boxes, and "Keep me signed in";
 - "Forgot your password?";
 - the Sign in button;
-- for someone with no account, "No account yet? Enroll for free".
+- for someone with no account, "No account yet? Enroll for free". In the pop-up it switches to the
+  Enroll pop-up without leaving the page (`enrollment.md`, ENROLL-42); on the enroll page it closes the
+  pop-up and puts the cursor in the page's name box; on the sign-in page it is a link to the enroll page.
 
 It has no welcome line and no data line.
 
@@ -37,7 +39,8 @@ It has no welcome line and no data line.
   My course.
 - A wrong password, an unknown email or an empty box sends the form, and the page comes back with the
   pop-up open again and the message in it. The email typed is still there, the password box is empty,
-  and the cursor is in the email box. The page behind reloads once.
+  and the cursor is in the email box. The page behind reloads once. Closing it then puts the cursor on
+  "Sign in" in the top bar, since the reload has replaced whatever button first opened it.
 - Google from the pop-up returns to the page the person was on.
 - On a phone the pop-up fits the screen's width. If the keyboard covers part of it, it scrolls
   inside itself, and its close button can always be reached.
@@ -67,6 +70,7 @@ After signing in, a person is back on the page they were heading for:
 |---|---|
 | "Sign in" in the top bar of a course page, pop-up or page | That page |
 | "Sign in" on the enroll page | My course |
+| "Sign in" at the top of the Enroll pop-up, on any page | My course |
 | My course, opened while signed out | My course |
 | Nothing saved | The course landing page |
 
