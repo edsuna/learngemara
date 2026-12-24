@@ -7,7 +7,8 @@
 
 return [
 
-    'page_title' => 'The Analytic Skillset Course',
+    // Avigail, 2026-12-24: "Let's call it How to Learn Gemara." (COURSE-22)
+    'page_title' => 'How to Learn Gemara',
     'meta_description' => 'A free course. Learn to analyze a case in Gemara the way an expert does.',
 
     // The headline, and the words in it that carry the highlight mark. The marked
@@ -207,9 +208,8 @@ return [
         'not_started' => 'Course page, before the first lesson',
         'in_progress' => 'Course page, in progress',
         'watched' => 'Course page, lesson watched, exercises not done',
-        'layout_one' => 'Lesson, layout one',
-        'layout_two' => 'Lesson, layout two',
-        'layout_two_ended' => 'Lesson, layout two, end of the video',
+        'lesson' => 'Lesson',
+        'lesson_ended' => 'Lesson, end of the video',
         'intro_exercise' => 'First lesson, question :number',
         'intro_feedback' => 'First lesson, lesson complete',
         'sample_exercise' => 'Lesson, question :number',

@@ -63,16 +63,15 @@ class CourseScreensController extends Controller
         ]);
     }
 
-    public function lesson(string $lesson, ?string $layout = null, ?string $ended = null): View
+    public function lesson(string $lesson, ?string $ended = null): View
     {
         $this->guard();
 
         return view('course.lesson', [
             'lesson' => $this->lessonData($lesson),
             'exercisesUrl' => route('course.screens.exercise', [$lesson, 1]),
-            'layout' => $layout === 'layout-two' ? 'two' : 'one',
-            'ended' => $layout === 'layout-two' && $ended === 'ended',
-            'rewatchUrl' => route('course.screens.lesson', [$lesson, 'layout-two']),
+            'ended' => $ended === 'ended',
+            'rewatchUrl' => route('course.screens.lesson', $lesson),
             'streak' => __('course_sample.streak'),
             'sample' => true,
             'sampleStudent' => true,

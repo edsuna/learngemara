@@ -11,9 +11,8 @@
             [$list['not_started'], route('course.screens.my-course', 'not-started')],
             [$list['in_progress'], route('course.screens.my-course', 'in-progress')],
             [$list['watched'], route('course.screens.my-course', 'watched')],
-            [$list['layout_one'], route('course.screens.lesson', 'sample')],
-            [$list['layout_two'], route('course.screens.lesson', ['sample', 'layout-two'])],
-            [$list['layout_two_ended'], route('course.screens.lesson', ['sample', 'layout-two', 'ended'])],
+            [$list['lesson'], route('course.screens.lesson', 'sample')],
+            [$list['lesson_ended'], route('course.screens.lesson', ['sample', 'ended'])],
         ];
         foreach (range(1, 5) as $number) {
             $screens[] = [__('course.screens_list.intro_exercise', ['number' => $number]), route('course.screens.exercise', ['intro', $number])];
