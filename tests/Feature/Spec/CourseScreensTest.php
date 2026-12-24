@@ -45,8 +45,7 @@ class CourseScreensTest extends TestCase
         '/screens/my-course/in-progress',
         '/screens/my-course/watched',
         '/screens/lesson/sample',
-        '/screens/lesson/sample/layout-two',
-        '/screens/lesson/sample/layout-two/ended',
+        '/screens/lesson/sample/ended',
         '/screens/lesson/intro/exercise/1',
         '/screens/lesson/intro/exercise/2',
         '/screens/lesson/intro/exercise/3',
@@ -166,6 +165,9 @@ class CourseScreensTest extends TestCase
         // reachable, for its exercises' Back link, but is not listed (2026-12-22).
         $this->assertStringNotContainsString('href="' . self::COURSE . '/screens/lesson/intro"', $index);
         $this->screen('/screens/lesson/intro');
+
+        // One lesson layout since 2026-12-24: the two layouts' screens are gone (LESSON-12).
+        $this->assertStringNotContainsString('layout-two', $index);
     }
 
     /** SCREENS-08 - Every click-through student screen shows the signed-in top bar, marked sample, with no Sign in. */
@@ -552,7 +554,7 @@ class CourseScreensTest extends TestCase
         $this->assertSame(self::CURRENT, $lesson['number']);
         $this->assertArrayNotHasKey('unit', $lesson);
 
-        foreach (['/screens/lesson/sample', '/screens/lesson/sample/layout-two', '/screens/lesson/sample/layout-two/ended'] as $path) {
+        foreach (['/screens/lesson/sample', '/screens/lesson/sample/ended'] as $path) {
             $main = $this->main($this->screen($path));
 
             $place = $this->readable($this->part('~<[^>]*data-lesson-place[^>]*>.*?</[a-z]+>~s', $main, 'lesson number'));
@@ -574,50 +576,75 @@ class CourseScreensTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('~\bunit\b~i', $this->readable($this->main($this->screen('/screens/lesson/sample/feedback'))));
     }
 
-    /** LESSON-09 - Layout one: under the video, Start the exercises; under that, the text. */
-    #[Test]
-    public function layout_one_puts_the_button_under_the_video(): void
+    /**
+     * The two Start the exercises buttons of a lesson page, in page order, each with its
+     * place in the page, its words, its address and whether it is the main action.
+     *
+     * @return list<array{at: int, words: string, href: ?string, main: bool}>
+     */
+    private function startButtons(string $main): array
     {
-        $main = $this->main($this->screen('/screens/lesson/sample'));
-        $this->assertStringContainsString('data-layout="one"', $main);
-        $this->assertStringNotContainsString('data-video-end', $main);
+        preg_match_all('~<a[^>]*\bdata-start-exercises\b[^>]*>.*?</a>~s', $main, $found, PREG_OFFSET_CAPTURE);
 
-        $go = $this->part('~<a[^>]*data-start-exercises[^>]*>.*?</a>~s', $main, 'Start the exercises');
-        $this->assertSame(__('course.start_exercises'), $this->readable($go));
-        $this->assertSame(self::COURSE . '/screens/lesson/sample/exercise/1', $this->hrefOf('data-start-exercises', $go));
-        $this->assertStringContainsString('data-main-action', $go);
-
-        $video = strpos($main, 'data-video-slot');
-        $button = strpos($main, 'data-start-exercises');
-        $text = strpos($main, 'data-lesson-text');
-        $this->assertTrue($video < $button && $button < $text, 'layout one is not video, button, text');
+        return array_map(fn (array $a) => [
+            'at' => $a[1],
+            'words' => $this->readable($a[0]),
+            'href' => $this->hrefOf('data-start-exercises', $a[0]),
+            'main' => str_contains(substr($a[0], 0, strpos($a[0], '>')), 'data-main-action'),
+        ], $found[0]);
     }
 
-    /** LESSON-10 - Layout two: no button on the video, the button after the text; at the end, Go to the exercises and Rewatch on the video. */
+    /** LESSON-12 - A lesson: the video, Start the exercises, the text, Start the exercises; no button on the video; only the first is the main action. */
     #[Test]
-    public function layout_two_shows_an_end_screen_on_the_video(): void
+    public function a_lesson_offers_the_exercises_under_the_video_and_under_the_text(): void
+    {
+        $exercises = self::COURSE . '/screens/lesson/sample/exercise/1';
+        $main = $this->main($this->screen('/screens/lesson/sample'));
+        $this->assertStringNotContainsString('data-video-end', $main, 'a button shows on the video before it ends');
+
+        $buttons = $this->startButtons($main);
+        $this->assertCount(2, $buttons, 'a lesson has Start the exercises under the video and under the text');
+        foreach ($buttons as $button) {
+            $this->assertSame('Start the exercises', $button['words']);
+            $this->assertSame($exercises, $button['href']);
+        }
+        $this->assertSame([true, false], array_column($buttons, 'main'), 'only the first button is the main action');
+        $this->assertSame(1, substr_count($main, 'data-main-action'), 'one main action on the page');
+
+        $video = strpos($main, 'data-video-slot');
+        $text = strpos($main, 'data-lesson-text');
+        $this->assertTrue($video < $buttons[0]['at'] && $buttons[0]['at'] < $text && $text < $buttons[1]['at'],
+            'the lesson is not video, Start the exercises, text, Start the exercises');
+
+        // The two layouts' addresses are gone.
+        $this->get(self::COURSE . '/screens/lesson/sample/layout-two')->assertNotFound();
+        $this->get(self::COURSE . '/screens/lesson/sample/layout-two/ended')->assertNotFound();
+    }
+
+    /** LESSON-13 - At the end of the video: Go to the exercises and Rewatch on the video, and both Start buttons stay. */
+    #[Test]
+    public function at_the_end_of_the_video_the_exercises_or_watch_again(): void
     {
         $this->assertSame('Go to the exercises', __('course.go_to_exercises'));
+        $this->assertSame('Rewatch', __('course.rewatch'));
         $exercises = self::COURSE . '/screens/lesson/sample/exercise/1';
 
-        $before = $this->main($this->screen('/screens/lesson/sample/layout-two'));
-        $this->assertStringContainsString('data-layout="two"', $before);
-        $this->assertStringNotContainsString('data-video-end', $before, 'a button shows on the video before it ends');
-        $this->assertSame($exercises, $this->hrefOf('data-start-exercises', $before));
-        $this->assertGreaterThan(strpos($before, 'data-lesson-text'), strpos($before, 'data-start-exercises'), 'the button is not after the text');
-
-        $ended = $this->main($this->screen('/screens/lesson/sample/layout-two/ended'));
+        $ended = $this->main($this->screen('/screens/lesson/sample/ended'));
         // The end screen sits on the video, inside its slot.
         $slot = $this->part('~<div[^>]*data-video-slot.*?data-video-end.*?</a>\s*</div>~s', $ended, 'video slot with its end screen');
         $this->assertSame(__('course.go_to_exercises'), $this->readable($this->part('~<a[^>]*data-go-exercises[^>]*>.*?</a>~s', $slot, 'Go to the exercises')));
         $this->assertSame($exercises, $this->hrefOf('data-go-exercises', $slot));
         $this->assertSame(__('course.rewatch'), $this->readable($this->part('~<a[^>]*data-rewatch[^>]*>.*?</a>~s', $slot, 'Rewatch')));
-        $this->assertSame(self::COURSE . '/screens/lesson/sample/layout-two', $this->hrefOf('data-rewatch', $slot));
-        // The reader's button stays after the text.
-        $this->assertSame($exercises, $this->hrefOf('data-start-exercises', $ended));
+        $this->assertSame(self::COURSE . '/screens/lesson/sample', $this->hrefOf('data-rewatch', $slot));
+
+        // Both Start the exercises buttons stay, under the video and under the text.
+        $buttons = $this->startButtons($ended);
+        $this->assertCount(2, $buttons);
+        $this->assertSame([$exercises, $exercises], array_column($buttons, 'href'));
+        $this->assertLessThan($buttons[1]['at'], strpos($ended, 'data-lesson-text'), 'the second button is not under the text');
     }
 
-    /** LESSON-10 - A video slot shows no end screen unless asked: nothing detects the end of a real video yet. */
+    /** LESSON-13 - A video slot shows no end screen unless asked: nothing detects the end of a real video yet. */
     #[Test]
     public function the_video_slot_shows_no_end_screen_unless_asked(): void
     {

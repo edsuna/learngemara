@@ -24,8 +24,7 @@ const SCREENS = [
     '/screens/my-course/in-progress',
     '/screens/my-course/watched',
     '/screens/lesson/sample',
-    '/screens/lesson/sample/layout-two',
-    '/screens/lesson/sample/layout-two/ended',
+    '/screens/lesson/sample/ended',
     '/screens/lesson/intro/exercise/1',
     '/screens/lesson/intro/exercise/2',
     '/screens/lesson/intro/exercise/3',
@@ -143,12 +142,12 @@ test.describe('The test plan\'s first three, to watch (spec)', () => {
         await expect(page).toHaveURL(COURSE + '/screens/lesson/sample/exercise/1');
     });
 
-    test('LESSON-10 layout two shows an end screen on the video', { tag: '@watch' }, async ({ page }) => {
-        await open(page, '/screens/lesson/sample/layout-two');
+    test('LESSON-13 at the end of the video, the exercises or watch again', { tag: '@watch' }, async ({ page }) => {
+        await open(page, '/screens/lesson/sample');
         await expect(page.locator('[data-video-end]')).toHaveCount(0);
-        await expect(page.locator('main a[data-start-exercises]')).toBeVisible();
 
-        await open(page, '/screens/lesson/sample/layout-two/ended');
+        await open(page, '/screens/lesson/sample/ended');
+        await expect(page.locator('main a[data-start-exercises]')).toHaveCount(2);
         const slot = await page.locator('[data-video-slot]').boundingBox();
         for (const control of ['a[data-go-exercises]', 'a[data-rewatch]']) {
             const box = await page.locator(control).boundingBox();
@@ -156,7 +155,7 @@ test.describe('The test plan\'s first three, to watch (spec)', () => {
         }
 
         await page.locator('a[data-rewatch]').click();
-        await expect(page).toHaveURL(COURSE + '/screens/lesson/sample/layout-two');
+        await expect(page).toHaveURL(COURSE + '/screens/lesson/sample');
         await expect(page.locator('[data-video-end]')).toHaveCount(0);
 
         await page.goBack();
@@ -254,7 +253,7 @@ test.describe('The course screens on a computer (spec)', () => {
     test.use({ viewport: COMPUTER });
 
     test('LESSON-01 on a computer the video is large and the lesson text sits under it', async ({ page }) => {
-        for (const path of ['/screens/lesson/sample', '/screens/lesson/sample/layout-two']) {
+        for (const path of ['/screens/lesson/sample', '/screens/lesson/sample/ended']) {
             await open(page, path);
             const main = await page.locator('main').boundingBox();
             const slot = await page.locator('[data-video-slot]').boundingBox();
@@ -356,15 +355,35 @@ test.describe('The course screens on a computer (spec)', () => {
 test.describe('A lesson on a laptop (spec)', () => {
     test.use({ viewport: LAPTOP });
 
+    test('LESSON-12 a lesson shows the video, Start the exercises, the text, and Start the exercises again', async ({ page }) => {
+        await open(page, '/screens/lesson/sample');
+        await expect(page.locator('[data-video-end]')).toHaveCount(0);
+        const buttons = page.locator('main a[data-start-exercises]');
+        await expect(buttons).toHaveCount(2);
+        await expect(buttons).toHaveText(['Start the exercises', 'Start the exercises']);
+
+        const slot = await page.locator('[data-video-slot]').boundingBox();
+        const first = await buttons.nth(0).boundingBox();
+        const text = await page.locator('[data-lesson-text]').boundingBox();
+        const second = await buttons.nth(1).boundingBox();
+        expect(first.y, 'the first button is not under the video').toBeGreaterThanOrEqual(slot.y + slot.height - 1);
+        expect(text.y, 'the text is not under the first button').toBeGreaterThanOrEqual(first.y + first.height - 1);
+        expect(second.y, 'the second button is not under the text').toBeGreaterThanOrEqual(text.y + text.height - 1);
+
+        // The reader's button, at the end of the text, opens the first exercise.
+        await buttons.nth(1).click();
+        await expect(page).toHaveURL(COURSE + '/screens/lesson/sample/exercise/1');
+    });
+
     test('LESSON-08 the video is as wide as the content or as tall as the window, and fits it once scrolled to', async ({ page }) => {
-        for (const path of ['/screens/lesson/sample', '/screens/lesson/sample/layout-two', '/screens/lesson/sample/layout-two/ended']) {
+        for (const path of ['/screens/lesson/sample', '/screens/lesson/sample/ended']) {
             await open(page, path);
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
             const title = await page.locator('main h1').boundingBox();
             expect(title.y + title.height, `${path}: the title is not in view on opening`).toBeLessThanOrEqual(LAPTOP.height);
 
             // As wide as the page's content, unless the window's height stops it first.
-            const content = await page.locator('main [data-layout]').evaluate((el) => el.clientWidth);
+            const content = await page.locator('main [data-lesson-page]').evaluate((el) => el.clientWidth);
             const video = page.locator('[data-video-slot]');
             const size = await video.boundingBox();
             expect(size.height, `${path}: the video is taller than the window`).toBeLessThanOrEqual(LAPTOP.height);
@@ -384,7 +403,7 @@ test.describe('A lesson on a laptop (spec)', () => {
 test.describe('Doing a lesson (spec)', () => {
     test('LESSON-02 back and next move one exercise at a time', async ({ page }) => {
         await open(page, '/screens/lesson/sample');
-        await page.locator('main a[data-start-exercises]').click();
+        await page.locator('main a[data-start-exercises]').first().click();
         await expect(page).toHaveURL(COURSE + '/screens/lesson/sample/exercise/1');
         await expect(page.locator('[data-exercise]')).toHaveCount(1);
 

@@ -523,4 +523,25 @@ class CourseLandingTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('~\bcourse\.[a-z0-9_]+\b~', $this->readable($this->get(self::COURSE . $path)->getContent()), "a raw key shows on $path");
         }
     }
+
+    /** COURSE-22 - The course is called How to Learn Gemara: the tab, the shared-link title and the video frame's title. */
+    #[Test]
+    public function the_course_is_called_how_to_learn_gemara(): void
+    {
+        config()->set('course.landing_video_url', 'https://video.example/embed/abc');
+        $page = $this->landing();
+
+        // The tab, whole: the name, a dash, the site's name setting (base layout).
+        $this->assertSame(1, preg_match('~<title>(.*?)</title>~s', $page, $tab), 'no tab title');
+        $this->assertSame('How to Learn Gemara - ' . config('app.name'), html_entity_decode(trim($tab[1]), ENT_QUOTES));
+
+        $this->assertSame(1, preg_match('~<meta property="og:title" content="([^"]*)"~', $page, $shared), 'no shared-link title');
+        $this->assertSame('How to Learn Gemara', html_entity_decode($shared[1], ENT_QUOTES));
+
+        $frame = $this->part('~<iframe[^>]*>~', $page, 'video frame');
+        $this->assertSame(1, preg_match('~title="([^"]*)"~', $frame, $title));
+        $this->assertSame('How to Learn Gemara', html_entity_decode($title[1], ENT_QUOTES));
+
+        $this->assertStringNotContainsString('Analytic Skillset Course', $page);
+    }
 }
