@@ -83,6 +83,14 @@ this order:
 - Google from the pop-up comes back through the enroll page, and on to My course. If Google refuses an
   email with a password account, the person lands on the enroll page with that message (ENROLL-26), not
   back in the pop-up: David's Google code stays as it is.
+- On a laptop the whole pop-up fits the window, down to a window 650 pixels tall inside the browser,
+  with no scrolling inside it (Avigail, 2026-12-29, version 3 of the mockup in
+  `learngemara-docs/product/design-review/2026-12-29/`). On screens wider than a phone the boxes go two
+  to a row, name beside email and password beside confirm; the heading is on one line; "or sign up
+  with your email" is a divider line; the Google button is slimmer. The enroll page uses the same form.
+- The password box has a "Show" switch (Avigail, 2026-12-29). Pressing it shows the password and its
+  confirmation as plain letters; pressing "Hide" turns them back to dots. It only changes what is on
+  the screen. Without a script there is no switch. Its label is "Password (8+ characters)".
 - On a phone the pop-up is never wider than the screen. Its top row, the heading and the close button,
   stays in view, and the rest scrolls inside it, so with the keyboard up every box and the Enroll button
   can be reached.
@@ -475,4 +483,26 @@ Feature: Enrolling
     And no account is created
     When I choose "Sign in" at the pop-up's top
     Then the sign-in pop-up is open with my email already in its email box
+
+  # US-W1
+  Scenario: ENROLL-50 - The Enroll pop-up fits a laptop window                (specified)
+    Given a laptop window 1366 pixels wide and 650 tall inside the browser
+    When I open the Enroll pop-up
+    Then the whole pop-up shows, from its heading to the line about data, with no scrolling inside it
+    And the boxes are two to a row: name beside email, password beside confirm
+    And the same holds in a window 1280 pixels wide
+    Given a phone-width screen
+    Then the boxes are one to a row
+
+  # US-W3
+  Scenario: ENROLL-51 - A Show switch on the password                         (specified)
+    Given I am signing up, in the Enroll pop-up or on the enroll page
+    Then beside the password box is a "Show" switch
+    When I type a password and press "Show"
+    Then I see the password and its confirmation as plain letters, and the switch reads "Hide"
+    And a screen reader hears that the switch is pressed
+    When I press "Hide"
+    Then they are dots again
+    Given scripts are off
+    Then there is no switch
 ```
