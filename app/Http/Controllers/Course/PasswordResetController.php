@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Throwable;
+
+use function Illuminate\Support\defer;
 
 /**
  * The course's two reset screens (docs/spec/course-reset.md), on Laravel's own reset
@@ -36,8 +39,19 @@ class PasswordResetController extends Controller
             'email.email' => __('course.email_invalid'),
         ]);
 
-        // Sent, no such account, or asked again within a minute: one answer (RESET-02).
-        Password::sendResetLink($request->only('email'));
+        // Sent, no such account, or asked again within a minute: one answer (RESET-02), in
+        // the same time (RESET-11). The link is made and the email sent after the answer has
+        // gone to the browser (PHP-FPM on the servers), so the wait for the mail server does
+        // not show which emails have accounts. Within this request, so the link keeps the
+        // address it was asked from. A failure there is logged, not lost.
+        $email = $request->only('email');
+        defer(function () use ($email) {
+            try {
+                Password::sendResetLink($email);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
 
         return back()->with('reset_sent', true)->withInput($request->only('email'));
     }
