@@ -91,6 +91,16 @@ this order:
 - The password box has a "Show" switch (Avigail, 2026-12-29). Pressing it shows the password and its
   confirmation as plain letters; pressing "Hide" turns them back to dots. It only changes what is on
   the screen. Without a script there is no switch. Its label is "Password (8+ characters)".
+- The Enroll button is dimmed until the form is complete, and turns full dark the moment it is
+  (Avigail, 2026-12-29): a name, an email that looks real (something, "@", something, a dot,
+  something), a password of 8 or more characters, and the same password again. It stays pressable:
+  pressed early it sends nothing, puts the cursor in the first box that still needs something and shows
+  that box's message, with no page reload. The server still checks everything, an email that already
+  has an account included. Without a script the button looks and works as before. The same holds on the
+  enroll page.
+  For passwords that do not match, the cursor goes to the password box, as when the server refuses
+  them. Gaps the browser can see no longer reach the server with a script on, so ENROLL-44's reload is
+  seen with a refusal only the server can make, such as an email that already has an account.
 - On a phone the pop-up is never wider than the screen. Its top row, the heading and the close button,
   stays in view, and the rest scrolls inside it, so with the keyboard up every box and the Enroll button
   can be reached.
@@ -422,7 +432,7 @@ Feature: Enrolling
   # US-W3
   Scenario: ENROLL-44 - A refused sign-up keeps me in the pop-up              (specified)
     Given the Enroll pop-up is open on the landing page
-    When I sign up with passwords that do not match
+    When I sign up and the server refuses it, for example because my email already has an account
     Then I am on the landing page with the Enroll pop-up open
     And the message is beside the box, inside the pop-up, on a tinted panel
     And the first box with a problem is focused
@@ -505,4 +515,23 @@ Feature: Enrolling
     Then they are dots again
     Given scripts are off
     Then there is no switch
+
+  # US-W3
+  Scenario: ENROLL-52 - The Enroll button is dimmed until the form is complete (specified)
+    Given I open the Enroll pop-up, or the enroll page
+    Then the Enroll button is dimmed
+    When I type "dani@gmail" as my email and fill in the other boxes correctly
+    Then the Enroll button is still dimmed
+    When I press it
+    Then nothing is sent and the page does not reload
+    And the cursor is in the email box, with "Please enter your email address." beside it
+    When I correct the email to "dani@gmail.com"
+    Then the message goes away and the Enroll button is full dark
+    When I press it
+    Then I am signed up and on my course page
+    Given my passwords do not match, or are shorter than 8 characters, or my name is empty
+    When I press the dimmed button
+    Then the cursor goes to that box, with its message
+    Given scripts are off
+    Then the Enroll button looks as before and sends the form
 ```
