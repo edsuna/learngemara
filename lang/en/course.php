@@ -15,19 +15,24 @@ return [
     // words must appear in the headline exactly, or the headline shows unmarked.
     'promise' => 'Learn to analyze a case in Gemara the way an expert does.',
     'promise_mark' => 'the way an expert does.',
-    'supporting' => 'A free five-week course. A couple of minutes a day builds the first skills you need to learn Gemara on your own.',
+    // The words at the top of the page and in the first two boxes are from the review of
+    // 2026-12-27, which Avigail approved: use them exactly as written (COURSE-23).
+    'supporting' => 'A free five-week course. Learn the method through two-minute daily videos and practice on real Gemara cases.',
+    'audience' => 'Whether you\'re new to Gemara or have been learning for years, this course is for you.',
 
-    // The round badge beside the headline.
-    'badge' => 'Free · Five weeks · 2 min a day',
+    // The round badge: beside the headline, or on the video's corner when there is one.
+    'badge' => 'FREE · FIVE WEEKS · DAILY PRACTICE',
 
     'enroll' => 'Enroll, it\'s free',
+    // Enroll in the top bar, beside Sign in (Avigail, 2026-12-29; COURSE-26).
+    'enroll_top' => 'Enroll',
     'go_to_my_course' => 'Go to my course',
     'use_tool' => 'Use the tool',
     'example_case' => 'See a real analyzed case, no account needed',
 
     'how_heading' => 'How it works',
-    'point_1' => 'Watch 2 minutes a day.',
-    'point_2' => 'Practice on real cases until the skill is yours.',
+    'point_1' => 'Watch a two-minute lesson.',
+    'point_2' => 'Practice what you\'ve learned on real Gemara cases.',
     'point_3' => 'Keep using it.',
     'point_3_more' => 'These are the first building blocks, and they stay with you in all your learning.',
 
@@ -43,16 +48,16 @@ return [
     'about_method_body' => 'Every case in Gemara has a structure: an act, a ruling, and the conditions it depends on, like who, when, where and how. This course teaches you to see that structure and lay it out yourself, one case at a time, until it becomes the way you read.',
 
     // Questions and answers. The page shows however many pairs are listed here, in
-    // this order, with the first one open. DRAFT ANSWERS: placeholders until the
-    // final wording arrives.
+    // this order, all closed; at most eight (COURSE-17). The wording is ChatGPT's,
+    // passed on by Avigail on 2026-12-29: use it exactly as written.
     'faq_heading' => 'Questions & answers',
     'faq' => [
-        ['q' => 'Is it really free?', 'a' => 'Yes. The course is free.'],
-        ['q' => 'How much time does it take?', 'a' => 'A couple of minutes a day, for about five weeks. Each day has a short video and a little practice.'],
-        ['q' => 'What if I never learned Gemara before?', 'a' => 'You can start here. The course is designed for beginners and experts alike. It teaches one skill at a time, step by step, in a way that is easy to pick up.'],
-        ['q' => 'What if I have a lot of experience learning Gemara?', 'a' => 'It is for you too. Analyzing a case is a skill anyone can learn, and the course teaches it in a smart, systematic way that sharpens the learning you already do.'],
-        ['q' => 'What is the tool?', 'a' => 'A website where you lay out a case from the Gemara: the act, the ruling and the conditions it depends on. You practice with it during the course and can keep using it afterward.'],
-        ['q' => 'Do I need an account?', 'a' => 'Not to look. You can see a real analyzed case with no account. You need an account to enroll and to save cases of your own.'],
+        ['q' => 'Can I take this course if I\'ve never learned Gemara?', 'a' => 'Yes. You don\'t need any previous experience or knowledge of Hebrew or Aramaic. You\'ll be taught what you need as you progress. You don\'t need a Gemara or any other materials.'],
+        ['q' => 'What if I\'ve been learning Gemara for years?', 'a' => 'The course focuses not on how much Gemara you know, but on how you analyze it. You\'ll learn a systematic method for examining cases that complements your existing knowledge and experience.'],
+        ['q' => 'How much time does the course take?', 'a' => 'The course is designed for five weeks, with five lessons a week. Each includes a two-minute video (also available in written form) followed by exercises. You can learn at your own pace, with no fixed schedule.'],
+        ['q' => 'Is it really free?', 'a' => 'Yes. Both the course and the case analysis tool are completely free. You can continue using the tool after completing the course, at no cost.'],
+        ['q' => 'What is the case analysis tool?', 'a' => 'It\'s a website where you can lay out the structure of a Gemara case: its act, ruling and conditions. You\'ll practice using it during the course and can use it in your independent Gemara learning afterward.'],
+        ['q' => 'Do I need an account?', 'a' => 'You can explore an analyzed case without an account. To enroll, sign in with Google or register with your name, email and password. Enrollment includes a case analysis tool account. We don\'t sell your data or share it for advertising.'],
     ],
 
     // The closing line, and the words in it that carry the highlight mark.

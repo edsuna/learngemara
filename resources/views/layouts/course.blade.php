@@ -62,7 +62,7 @@
                         <span data-streak class="absolute bottom-2 start-4 inline-flex min-h-9 items-center whitespace-nowrap rounded-button bg-act px-3 text-sm font-semibold text-ink sm:static sm:order-first sm:min-h-11 sm:px-4">{{ __('course.streak', ['count' => $streak]) }}</span>
                     @endif
 
-                    <div class="order-first sm:order-last">
+                    <div class="order-first flex items-center gap-x-2 sm:order-last sm:gap-x-3">
                         @auth
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
@@ -77,6 +77,13 @@
                                  Not shown on the sign-in page itself (SIGNIN-17). --}}
                             <x-course.button :href="route('course.signin', ['from' => $herePath])" :data-signin-open="$signInPopUp" variant="outline" size="small">{{ __('course.sign_in') }}</x-course.button>
                         @endauth
+
+                        {{-- Enroll, for a visitor who is not signed in, beside Sign in; not on the
+                             enroll page itself. It opens the Enroll pop-up where there is one
+                             (COURSE-26, ENROLL-40). --}}
+                        @if (auth()->guest() && empty($sampleStudent) && ! request()->routeIs('course.enroll'))
+                            <x-course.button :href="route('course.enroll')" :data-enroll-open="$enrollPopUp" size="small">{{ __('course.enroll_top') }}</x-course.button>
+                        @endif
                     </div>
                 </div>
             </div>

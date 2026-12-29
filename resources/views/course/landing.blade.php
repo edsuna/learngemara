@@ -15,37 +15,57 @@
 @endphp
 
 @section('main')
-    <section class="flex flex-col gap-8 pb-10 pt-6 sm:pb-12 sm:pt-12 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-        <div class="flex min-w-0 flex-col gap-6 lg:max-w-4xl">
-            <h1 class="font-display text-4xl font-extrabold leading-none tracking-tight text-balance sm:text-5xl lg:text-hero">
+    {{-- With a video (COURSE-24): the headline, set smaller, the two lines, Enroll and
+         the example link, some space, then the video at the content's full width. The
+         top is kept short so Enroll and the top of the video show in a laptop window.
+         No Enroll under the video: the top bar has one, and the slideshow ends on one.
+         The badge sits on the video's top outer corner on a computer and follows the
+         video on a phone. For a guest, Enroll opens the Enroll pop-up; without a script
+         it is the link (ENROLL-40, ENROLL-46). --}}
+    @if ($videoUrl)
+        <section data-hero class="flex flex-col gap-5 pb-10 pt-6 sm:pb-12 sm:pt-8">
+            <h1 class="font-display text-4xl font-extrabold leading-none tracking-tight text-balance sm:text-5xl">
                 <x-course.mark :text="__('course.promise')" :phrase="__('course.promise_mark')" tone="act" />
             </h1>
-            <p class="max-w-xl text-lg sm:text-xl">{{ __('course.supporting') }}</p>
-
-            <div class="flex flex-wrap items-center gap-3">
-                {{-- For a guest, Enroll opens the Enroll pop-up; without a script it is the link (ENROLL-40, ENROLL-46). --}}
-                <x-course.button :href="$primaryLink" :data-enroll-open="! $enrolled" arrow>{{ $primaryLabel }}</x-course.button>
+            <div class="flex flex-col gap-3">
+                <p class="max-w-3xl text-lg sm:text-xl">{{ __('course.supporting') }}</p>
+                <p class="text-lg font-semibold sm:text-xl">{{ __('course.audience') }}</p>
             </div>
 
-            <a href="{{ $exampleLink }}" class="self-start font-medium underline underline-offset-4">{{ __('course.example_case') }}</a>
-        </div>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
+                <x-course.button :href="$primaryLink" :data-enroll-open="! $enrolled" arrow>{{ $primaryLabel }}</x-course.button>
+                <a href="{{ $exampleLink }}" class="font-medium underline underline-offset-4">{{ __('course.example_case') }}</a>
+            </div>
 
-        {{-- The badge stands still: nothing on the page moves without end. --}}
-        <div data-badge class="size-40 shrink-0 self-center">
-            <svg class="size-full" viewBox="0 0 200 200" role="img" aria-label="{{ __('course.badge') }}">
-                <defs><path id="badge-circle" d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0" /></defs>
-                <circle cx="100" cy="100" r="99" class="fill-act" />
-                <circle cx="100" cy="100" r="50" class="fill-paper" />
-                <text class="fill-ink font-display font-extrabold uppercase" font-size="16"><textPath href="#badge-circle" textLength="462" lengthAdjust="spacing">{{ __('course.badge') }} ·</textPath></text>
-            </svg>
-        </div>
-    </section>
+            {{-- The slot for the slideshow, or a video. The page decides only the panel's
+                 shape: 16 to 9 from the sm width up, 4 to 5 on a phone (COURSE-11). --}}
+            <div class="relative flex flex-col gap-6 pt-4">
+                <div data-slot class="rounded-panel bg-ink p-3 sm:p-5">
+                    <iframe src="{{ $videoUrl }}" title="{{ __('course.page_title') }}" class="w-full aspect-slot-phone sm:aspect-video rounded-box" loading="lazy" allowfullscreen></iframe>
+                </div>
+                <x-course.badge class="self-center lg:absolute lg:-end-4 lg:-top-20" />
+            </div>
+        </section>
+    @else
+        {{-- With no video the top of the page is as it was, with the badge beside the headline. --}}
+        <section data-hero class="flex flex-col gap-8 pb-10 pt-6 sm:pb-12 sm:pt-12 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+            <div class="flex min-w-0 flex-col gap-6 lg:max-w-4xl">
+                <h1 class="font-display text-4xl font-extrabold leading-none tracking-tight text-balance sm:text-5xl lg:text-hero">
+                    <x-course.mark :text="__('course.promise')" :phrase="__('course.promise_mark')" tone="act" />
+                </h1>
+                <div class="flex flex-col gap-3">
+                    <p class="max-w-xl text-lg sm:text-xl">{{ __('course.supporting') }}</p>
+                    <p class="max-w-xl text-lg font-semibold sm:text-xl">{{ __('course.audience') }}</p>
+                </div>
 
-    {{-- The slot for the slideshow, or a video. The page decides only the panel's
-         shape: 16 to 9 from the sm width up, 4 to 5 on a phone (COURSE-11). --}}
-    @if ($videoUrl)
-        <section data-slot class="rounded-panel bg-ink p-3 sm:p-5">
-            <iframe src="{{ $videoUrl }}" title="{{ __('course.page_title') }}" class="w-full aspect-slot-phone sm:aspect-video rounded-box" loading="lazy" allowfullscreen></iframe>
+                <div class="flex flex-wrap items-center gap-3">
+                    <x-course.button :href="$primaryLink" :data-enroll-open="! $enrolled" arrow>{{ $primaryLabel }}</x-course.button>
+                </div>
+
+                <a href="{{ $exampleLink }}" class="self-start font-medium underline underline-offset-4">{{ __('course.example_case') }}</a>
+            </div>
+
+            <x-course.badge class="self-center" />
         </section>
     @endif
 
@@ -69,6 +89,11 @@
                 <p class="mt-2">{{ __('course.point_3_more') }}</p>
             </x-course.box>
         </ol>
+
+        {{-- The same button as the one near the top (COURSE-27). --}}
+        <div class="flex pt-2">
+            <x-course.button :href="$primaryLink" :data-enroll-open="! $enrolled" arrow>{{ $primaryLabel }}</x-course.button>
+        </div>
     </section>
 
     {{-- No highlight marks here: highlighting is not part of what the course teaches (COURSE-20). --}}
@@ -83,7 +108,7 @@
 
             <div class="border-t-2 border-ink lg:col-span-2">
                 @foreach (array_values(__('course.faq')) as $i => $pair)
-                    <x-course.question :question="$pair['q']" :answer="$pair['a']" :tone="$tones[$i % 3]" :open="$i === 0" />
+                    <x-course.question :question="$pair['q']" :answer="$pair['a']" :tone="$tones[$i % 3]" />
                 @endforeach
             </div>
         </x-course.panel>
