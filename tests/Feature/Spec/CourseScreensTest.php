@@ -453,6 +453,25 @@ class CourseScreensTest extends TestCase
         $this->assertFalse(Lang::has('course.unit_done'), 'the Done label is still in the wording file (2026-12-22)');
     }
 
+    /** MYCOURSE-03 - Above the list, one line counts the lessons completed out of all of them; a lesson counts once watched; no line on the real page with no lessons. */
+    #[Test]
+    public function a_line_above_the_list_counts_the_lessons_completed(): void
+    {
+        $this->assertSame(':done of :total completed', __('course.lessons_completed'));
+
+        foreach (['not-started' => 0, 'in-progress' => 7, 'watched' => 8] as $state => $done) {
+            $main = $this->main($this->screen('/screens/my-course/' . $state));
+            $line = $this->part('~<[^>]*data-lessons-completed[^>]*>.*?</p>~s', $main, "completed line on $state");
+
+            $this->assertSame("$done of 25 completed", $this->readable($line), $state);
+            $this->assertSame(25, substr_count($main, 'data-lesson='), 'the total is not the number of lessons listed');
+            $this->assertLessThan(strpos($main, 'data-lessons '), strpos($main, 'data-lessons-completed'), 'the line is not above the list');
+        }
+
+        $real = $this->actingAs($this->enrolled())->get(self::MY_COURSE)->assertOk()->getContent();
+        $this->assertStringNotContainsString('data-lessons-completed', $real);
+    }
+
     /** MYCOURSE-03 - Before I start, You are here is on the first lesson, and every other lesson is later. */
     #[Test]
     public function before_starting_you_are_here_is_on_the_first_lesson(): void
@@ -616,6 +635,13 @@ class CourseScreensTest extends TestCase
         $this->assertTrue($video < $buttons[0]['at'] && $buttons[0]['at'] < $text && $text < $buttons[1]['at'],
             'the lesson is not video, Start the exercises, text, Start the exercises');
 
+        // The first lesson: the same two buttons read Get started.
+        $this->assertSame('Get started', __('course.get_started'));
+        $first = $this->startButtons($this->main($this->screen('/screens/lesson/intro')));
+        $this->assertSame(['Get started', 'Get started'], array_column($first, 'words'));
+        $this->assertSame(array_fill(0, 2, self::COURSE . '/screens/lesson/intro/exercise/1'), array_column($first, 'href'));
+        $this->assertSame([true, false], array_column($first, 'main'));
+
         // The two layouts' addresses are gone.
         $this->get(self::COURSE . '/screens/lesson/sample/layout-two')->assertNotFound();
         $this->get(self::COURSE . '/screens/lesson/sample/layout-two/ended')->assertNotFound();
@@ -725,19 +751,19 @@ class CourseScreensTest extends TestCase
         }
     }
 
-    /** LESSON-03, LESSON-05 - The three marks are three different shapes, hidden from a screen reader, which reads the word beside them. */
+    /** LESSON-03, LESSON-05 - The two marks are two different shapes, hidden from a screen reader, which reads the word beside them. */
     #[Test]
-    public function the_three_marks_are_different_shapes(): void
+    public function the_two_marks_are_different_shapes(): void
     {
         $shapes = [];
-        foreach (['check', 'cross', 'answered'] as $kind) {
+        foreach (['check', 'cross'] as $kind) {
             $svg = Blade::render('<x-course.sign kind="' . $kind . '" />');
             $this->assertStringContainsString('data-sign="' . $kind . '"', $svg);
             $this->assertStringContainsString('aria-hidden="true"', $svg);
             $this->assertSame(1, preg_match('~<svg.*</svg>~s', $svg, $drawn), "no drawing for $kind");
             $shapes[$kind] = preg_replace('~\s*data-sign="[a-z]+"~', '', $drawn[0]);
         }
-        $this->assertCount(3, array_unique($shapes), 'two marks share a shape');
+        $this->assertCount(2, array_unique($shapes), 'the two marks share a shape');
     }
 
     /** LESSON-03, SCREENS-01 - The click-through can show an option picked: the correct one, or a wrong one. */
@@ -796,17 +822,23 @@ class CourseScreensTest extends TestCase
         }
     }
 
-    /** LESSON-05 - The review lists every exercise with a mark and a word: Correct for the right choice, Answered for a written one, with my answer and the example answer. */
+    /** LESSON-05 - The review opens with its sentence and lists every exercise: a mark, Correct and the picked answer for the right choice; no mark and no word for a written one, with my answer and the example answer. */
     #[Test]
     public function the_review_marks_every_exercise(): void
     {
         $exercises = __('course_sample.lessons.sample.exercises');
         $this->assertSame($exercises[0]['correct'], $exercises[0]['sample_picked'] ?? null, 'the sample review shows the right answer picked');
-        $this->assertSame('Answered', __('course.result_answered'));
+        $this->assertSame('Review your answers and compare your written responses with the examples.', __('course.feedback_lead'));
+        $this->assertFalse(Lang::has('course.result_answered'), 'the Answered word is still in the wording file');
 
         foreach (['get', 'post'] as $method) {
             $main = $this->main($this->$method(self::COURSE . '/screens/lesson/sample/feedback')->assertOk()->getContent());
             $this->assertSame(__('course.feedback_heading'), $this->readable($this->part('~<h1[^>]*>.*?</h1>~s', $main, 'heading')));
+            $lead = $this->part('~<[^>]*data-feedback-lead[^>]*>.*?</p>~s', $main, 'sentence under the heading');
+            $this->assertSame(__('course.feedback_lead'), $this->readable($lead));
+            $this->assertGreaterThan(strpos($main, '<h1'), strpos($main, 'data-feedback-lead'));
+            $this->assertLessThan(strpos($main, 'data-feedback-item'), strpos($main, 'data-feedback-lead'));
+            $this->assertStringNotContainsString('Answered', $this->readable($main));
 
             preg_match_all('~<section[^>]*data-feedback-item.*?</section>~s', $main, $items);
             $this->assertCount(count($exercises), $items[0], 'the review does not list every exercise');
@@ -814,17 +846,18 @@ class CourseScreensTest extends TestCase
             foreach ($exercises as $i => $exercise) {
                 $item = $items[0][$i];
                 $this->assertStringContainsString(e($exercise['question']), $item);
-                $word = $this->readable($this->part('~<[^>]*data-result-word[^>]*>.*?</[a-z]+>~s', $item, "word on exercise $i"));
 
                 if ($exercise['type'] === 'choice') {
+                    $word = $this->readable($this->part('~<[^>]*data-result-word[^>]*>.*?</[a-z]+>~s', $item, "word on exercise $i"));
                     $this->assertStringContainsString('data-result="right"', $item);
                     $this->assertStringContainsString('data-sign="check"', $item);
                     $this->assertSame(__('course.answer_right'), $word);
+                    $picked = $this->part('~<[^>]*data-picked-answer[^>]*>.*?</p>~s', $item, 'the answer I picked');
+                    $this->assertSame(__('course.picked_option', ['option' => $exercise['options'][$exercise['sample_picked']]]), $this->readable($picked));
                 } else {
                     $this->assertStringContainsString('data-result="answered"', $item);
-                    $this->assertStringContainsString('data-sign="answered"', $item);
-                    $this->assertStringNotContainsString('data-sign="check"', $item, 'a written answer carries a check mark');
-                    $this->assertSame(__('course.result_answered'), $word);
+                    $this->assertStringNotContainsString('data-sign', $item, 'a written answer carries a mark');
+                    $this->assertStringNotContainsString('data-result-word', $item, 'a written answer carries a word');
                     $this->assertStringContainsString(e($exercise['sample_answer']), $this->part('~<[^>]*data-your-answer[^>]*>.*?</p>~s', $item, 'my answer'));
                     $this->assertStringContainsString(e($exercise['model_answer']), $this->part('~<[^>]*data-model-answer[^>]*>.*?</p>~s', $item, 'example answer'));
                 }
@@ -848,6 +881,10 @@ class CourseScreensTest extends TestCase
         $this->assertStringContainsString('data-sign="cross"', $item);
         $this->assertSame(__('course.answer_wrong'), $this->readable($this->part('~<[^>]*data-result-word[^>]*>.*?</[a-z]+>~s', $item, 'word')));
         $this->assertStringContainsString(e(__('course.right_option', ['option' => 'Goring'])), $item);
+        $this->assertSame('Your answer: :option', __('course.picked_option'));
+        $picked = $this->part('~<[^>]*data-picked-answer[^>]*>.*?</p>~s', $item, 'the answer I picked');
+        $this->assertSame('Your answer: An ox', $this->readable($picked));
+        $this->assertLessThan(strpos($item, e(__('course.right_option', ['option' => 'Goring']))), strpos($item, 'data-picked-answer'), 'the right option comes before my answer');
     }
 
     /** LESSON-06 - The first lesson: five questions in order, stage of life, comfort, sugya, goal with its note, the pledge. */
@@ -861,6 +898,14 @@ class CourseScreensTest extends TestCase
         // 1. Stage of life, Enroll's wording and options, with the Other box; optional.
         $first = $this->main($this->screen('/screens/lesson/intro/exercise/1'));
         $this->assertStringContainsString($step(1), $first);
+        // The sentence that introduces the five questions, above the first only.
+        $this->assertSame("Before we dive into the method, let's take a moment to think about where you're starting and what you'd like to achieve.", __('course.intro_lead'));
+        $lead = $this->part('~<[^>]*data-intro-lead[^>]*>.*?</p>~s', $first, 'sentence before the questions');
+        $this->assertSame(__('course.intro_lead'), $this->readable($lead));
+        $this->assertLessThan(strpos($first, 'data-exercise'), strpos($first, 'data-intro-lead'), 'the sentence is not above the first question');
+        foreach (['/screens/lesson/intro/exercise/2', '/screens/lesson/sample/exercise/1'] as $other) {
+            $this->assertStringNotContainsString('data-intro-lead', $this->screen($other), $other);
+        }
         $stage = $this->part('~<fieldset[^>]*data-life-stage.*?</fieldset>~s', $first, 'stage of life');
         $this->assertStringContainsString(e(__('course.stage_label')), $stage);
         foreach (__('course.stage_options') as $value => $label) {
@@ -920,6 +965,8 @@ class CourseScreensTest extends TestCase
     {
         $main = $this->main($this->screen('/screens/lesson/intro/feedback'));
         $this->assertStringNotContainsString('data-feedback-item', $main);
+        // No answers are listed, so nothing is said about comparing them (LESSON-05).
+        $this->assertStringNotContainsString('data-feedback-lead', $main);
         $this->assertStringContainsString(e(__('course.lesson_done')), $main);
     }
 
@@ -1043,7 +1090,7 @@ class CourseScreensTest extends TestCase
         $keys = ['sample_mark', 'screens_heading', 'screens_real_heading', 'my_course_how', 'my_course_started_heading',
             'my_course_link', 'continue_lesson', 'lesson_intro', 'intro_goal_question', 'finished_goal_label',
             'start_course', 'path_heading', 'lessons_label', 'lesson_current', 'open_lesson', 'review_lesson', 'do_exercises', 'practice',
-            'go_to_exercises', 'rewatch', 'result_answered', 'right_option', 'intro_sugya_example', 'intro_goal_note', 'sign_out',
+            'go_to_exercises', 'rewatch', 'right_option', 'picked_option', 'feedback_lead', 'lessons_completed', 'get_started', 'intro_lead', 'intro_sugya_example', 'intro_goal_note', 'sign_out',
             'lesson_place', 'lesson_text_heading', 'video_empty', 'start_exercises', 'exercise_step',
             'back', 'next', 'submit_answers', 'answer_right', 'answer_wrong', 'your_answer', 'model_answer',
             'feedback_heading', 'lesson_done', 'streak', 'intro_comfort_question', 'intro_sugya_question',

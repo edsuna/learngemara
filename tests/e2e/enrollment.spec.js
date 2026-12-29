@@ -566,7 +566,7 @@ test.describe('Enrolling on a phone (spec)', () => {
         await expect(menuLink(page, '#about-the-method')).toBeFocused();
     });
 
-    test('COURSE-15 signed in, Sign out stays out and my name is in the menu', async ({ page }) => {
+    test('COURSE-15 signed in, My course is next to the logo, and Sign out and my name are in the menu', async ({ page }) => {
         await page.goto(COURSE + '/sign-in');
         await page.fill('main input[type="email"]', FIXTURE.email);
         await page.fill('main input[type="password"]', FIXTURE.password);
@@ -574,11 +574,21 @@ test.describe('Enrolling on a phone (spec)', () => {
         await expect(page).toHaveURL(COURSE + '/');
 
         const name = page.locator('nav').getByText('E2E Fixture User');
-        await expect(page.locator('nav form[action$="/logout"] button')).toBeVisible();
+        const out = page.locator('nav form[action$="/logout"] button');
+        const mine = page.locator('nav a[data-my-course-phone]');
+        await expect(mine).toBeInViewport({ ratio: 1 });
+        await expect(mine).toHaveText('My course');
+        await expect(out).toBeHidden();
         await expect(name).toBeHidden();
+        await expectNoSidewaysScroll(page);
 
         await menuButton(page).click();
         await expect(name).toBeVisible();
+        await expect(out).toBeVisible();
+        await expect(out).toHaveText('Sign out');
+
+        await mine.click();
+        await expect(page).toHaveURL(COURSE + '/my-course');
     });
 });
 

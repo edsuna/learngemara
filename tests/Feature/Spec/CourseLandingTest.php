@@ -656,6 +656,29 @@ class CourseLandingTest extends TestCase
         $this->assertSame(3, substr_count($list, 'data-point'));
     }
 
+    /** COURSE-15 - Signed in with a My course link: a My course button for the phone's top bar, before the menu, and one Sign out, inside the menu's part of the page. */
+    #[Test]
+    public function signed_in_the_top_bar_holds_my_course_for_a_phone_and_sign_out_in_the_menu(): void
+    {
+        $html = $this->actingAs(Enrollment::factory()->create()->user)->get(self::COURSE . '/privacy')->assertOk()->getContent();
+        $nav = $this->part('~<nav.*?</nav>~s', $html, 'top bar');
+
+        $phone = $this->part('~<a[^>]*data-my-course-phone[^>]*>.*?</a>~s', $nav, 'My course for a phone');
+        $this->assertSame(__('course.my_course_link'), $this->readable($phone));
+        $this->assertStringContainsString('href="' . self::COURSE . '/my-course"', $phone);
+        $this->assertStringContainsString('data-button', $phone);
+
+        $this->assertSame(1, substr_count($nav, '/logout"'), 'the top bar does not hold exactly one Sign out');
+        $menu = $this->part('~<div[^>]*id="course-menu".*?</form>\s*</div>~s', $nav, 'menu ending with Sign out');
+        $this->assertStringContainsString('/logout"', $menu);
+        $this->assertLessThan(strpos($nav, 'id="course-menu"'), strpos($nav, 'data-my-course-phone'), 'My course for a phone is not before the menu');
+
+        // A visitor has neither.
+        auth()->logout();
+        $guest = $this->part('~<nav.*?</nav>~s', $this->landing(), 'top bar');
+        $this->assertStringNotContainsString('data-my-course-phone', $guest);
+    }
+
     /** COURSE-27 - Under the three numbered boxes is an Enroll button, the same as the one near the top; signed in, it leads to my course. */
     #[Test]
     public function how_it_works_ends_with_an_enroll_button(): void
