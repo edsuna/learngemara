@@ -561,7 +561,7 @@ class EnrollmentTest extends TestCase
         $html = $this->get(self::COURSE . '/')->assertOk()->getContent();
 
         preg_match_all('~<a[^>]*href="' . preg_quote(self::ENROLL, '~') . '"[^>]*>~', $this->main($html), $links);
-        $this->assertCount(2, $links[0], 'the landing page does not have its two Enroll buttons');
+        $this->assertCount(3, $links[0], 'the landing page does not have its three Enroll buttons: the top, under the numbered boxes (COURSE-27), the closing panel');
         foreach ($links[0] as $link) {
             $this->assertStringContainsString('data-enroll-open', $link, 'an Enroll button does not open the pop-up');
         }

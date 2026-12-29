@@ -346,13 +346,14 @@ class CourseLandingTest extends TestCase
         }
     }
 
-    /** COURSE-17 - Every question from the wording file is shown, and only the first is open. */
+    /** COURSE-17 - Every question from the wording file is shown, at most eight, and every one starts closed. */
     #[Test]
-    public function every_question_is_shown_and_only_the_first_is_open(): void
+    public function every_question_is_shown_and_starts_closed(): void
     {
         $pairs = __('course.faq');
         $this->assertIsArray($pairs);
         $this->assertNotEmpty($pairs);
+        $this->assertLessThanOrEqual(8, count($pairs), 'the wording file holds more than eight questions');
 
         preg_match_all('~<details[^>]*>.*?</details>~s', $this->landing(), $found);
         $this->assertCount(count($pairs), $found[0]);
@@ -363,7 +364,7 @@ class CourseLandingTest extends TestCase
 
             $this->assertSame($pair['q'], $this->readable($summary));
             $this->assertStringContainsString(e($pair['a']), $details);
-            $this->assertSame($i === 0, (bool) preg_match('~^<details[^>]*\sopen~', $details), 'only the first answer starts open');
+            $this->assertSame(0, preg_match('~^<details[^>]*\sopen~', $details), 'question ' . ($i + 1) . ' starts open');
         }
     }
 
@@ -548,5 +549,136 @@ class CourseLandingTest extends TestCase
         $this->assertSame('How to Learn Gemara', html_entity_decode($title[1], ENT_QUOTES));
 
         $this->assertStringNotContainsString('Analytic Skillset Course', $page);
+    }
+
+    /** COURSE-23 - The wording at the top of the page, exactly as approved on 2026-12-27; the headline and the third box unchanged. */
+    #[Test]
+    public function the_top_of_the_page_uses_the_approved_wording(): void
+    {
+        $supporting = 'A free five-week course. Learn the method through two-minute daily videos and practice on real Gemara cases.';
+        $audience = "Whether you're new to Gemara or have been learning for years, this course is for you.";
+
+        $this->assertSame('Learn to analyze a case in Gemara the way an expert does.', __('course.promise'));
+        $this->assertSame($supporting, __('course.supporting'));
+        $this->assertSame($audience, __('course.audience'));
+        $this->assertSame('FREE · FIVE WEEKS · DAILY PRACTICE', __('course.badge'));
+        $this->assertSame('Watch a two-minute lesson.', __('course.point_1'));
+        $this->assertSame("Practice what you've learned on real Gemara cases.", __('course.point_2'));
+        $this->assertSame('Keep using it.', __('course.point_3'));
+
+        // With a video or without: the line under the headline, then the second line, then Enroll.
+        foreach ([null, 'https://video.example/embed/abc'] as $video) {
+            config()->set('course.landing_video_url', $video);
+            $main = $this->readable($this->part('~<main.*?</main>~s', $this->landing(), 'main area'));
+            $at = fn (string $words) => mb_strpos($main, $words);
+            $this->assertNotFalse($at($supporting), 'the line under the headline is not on the page');
+            $this->assertNotFalse($at($audience), 'the second line is not on the page');
+            $this->assertGreaterThan($at(__('course.promise')), $at($supporting));
+            $this->assertGreaterThan($at($supporting), $at($audience), 'the second line is not under the first');
+            $this->assertGreaterThan($at($audience), $at(__('course.enroll')), 'the second line is not before Enroll');
+        }
+    }
+
+    /** COURSE-24 - With a video: the headline, the line, the second line, Enroll, the example link, the video; no Enroll under it; one badge. */
+    #[Test]
+    public function with_a_video_enroll_comes_before_it(): void
+    {
+        config()->set('course.landing_video_url', 'https://video.example/embed/abc');
+
+        $html = $this->landing();
+        $hero = $this->part('~<section[^>]*data-hero.*?</section>~s', $html, 'top of the page');
+        $enroll = 'href="' . self::COURSE . '/enroll"';
+        $this->assertSame(1, substr_count($hero, $enroll), 'the top of the page does not have exactly one Enroll link');
+
+        $order = [
+            'the headline' => strpos($hero, '<h1'),
+            'the line under it' => strpos($hero, e(__('course.supporting'))),
+            'the second line' => strpos($hero, e(__('course.audience'))),
+            'the Enroll link' => strpos($hero, $enroll),
+            'the example link' => strpos($hero, e(__('course.example_case'))),
+            'the video panel' => strpos($hero, 'data-slot'),
+            'the badge' => strpos($hero, 'data-badge'),
+        ];
+
+        $before = null;
+        foreach ($order as $what => $place) {
+            $this->assertNotFalse($place, "$what is not at the top of the page");
+            if ($before !== null) {
+                $this->assertGreaterThan($order[$before], $place, "$what comes before $before");
+            }
+            $before = $what;
+        }
+        $this->assertSame(1, substr_count($html, 'data-badge'), 'the badge is not drawn exactly once');
+    }
+
+    /** COURSE-24 - With no video: the badge is beside the headline, as before, and there is no panel. */
+    #[Test]
+    public function without_a_video_the_badge_stays_beside_the_headline(): void
+    {
+        config()->set('course.landing_video_url', null);
+
+        $hero = $this->part('~<section[^>]*data-hero.*?</section>~s', $this->landing(), 'top of the page');
+
+        $this->assertStringContainsString('data-badge', $hero);
+        $this->assertStringNotContainsString('data-slot', $hero);
+        $this->assertSame(1, substr_count($hero, 'href="' . self::COURSE . '/enroll"'), 'the top of the page has more than one Enroll link');
+    }
+
+    /** COURSE-26 - The top bar offers Enroll to a visitor, beside Sign in; not on the enroll page, and not to anyone signed in. */
+    #[Test]
+    public function the_top_bar_offers_enroll_to_a_visitor(): void
+    {
+        $enroll = '~<a[^>]*href="' . preg_quote(self::COURSE, '~') . '/enroll"[^>]*>.*?</a>~s';
+        $nav = fn (string $html) => $this->part('~<nav.*?</nav>~s', $html, 'top bar');
+
+        foreach (['/', '/privacy', '/sign-in'] as $path) {
+            $bar = $nav($this->get(self::COURSE . $path)->assertOk()->getContent());
+            $link = $this->part($enroll, $bar, "Enroll in the top bar on $path");
+            $this->assertSame(__('course.enroll_top'), $this->readable($link));
+            $this->assertStringContainsString('data-button', $link);
+            // The sign-in page has no pop-ups (SIGNIN-21): there Enroll is the plain link.
+            $this->assertSame($path !== '/sign-in', str_contains($link, 'data-enroll-open'), "Enroll in the top bar on $path: pop-up or plain link is wrong");
+        }
+
+        $this->assertSame(0, preg_match($enroll, $nav($this->get(self::COURSE . '/enroll')->assertOk()->getContent())), 'the enroll page offers Enroll in its top bar');
+
+        $signedIn = $this->actingAs(User::factory()->create())->get(self::COURSE . '/privacy')->assertOk()->getContent();
+        $this->assertSame(0, preg_match($enroll, $nav($signedIn)), 'someone signed in is offered Enroll in the top bar');
+    }
+
+    /** COURSE-25 - Each numbered box marks its picture and its point, so the browser suite can measure them on a phone. */
+    #[Test]
+    public function each_numbered_box_marks_its_picture_and_its_point(): void
+    {
+        $list = $this->part('~<ol[^>]*data-boxes.*?</ol>~s', $this->landing(), 'list of numbered boxes');
+
+        $this->assertSame(3, substr_count($list, 'data-picture'));
+        $this->assertSame(3, substr_count($list, 'data-point'));
+    }
+
+    /** COURSE-27 - Under the three numbered boxes is an Enroll button, the same as the one near the top; signed in, it leads to my course. */
+    #[Test]
+    public function how_it_works_ends_with_an_enroll_button(): void
+    {
+        $section = fn (string $html) => $this->part('~<section[^>]*aria-labelledby="how-it-works".*?</section>~s', $html, 'How it works section');
+        $button = fn (string $part, string $what) => $this->part('~<a[^>]*data-button[^>]*>.*?</a>~s', $part, $what);
+
+        $html = $this->landing();
+        $how = $section($html);
+        $link = $button($how, 'Enroll button under How it works');
+        $top = $button($this->part('~<section[^>]*data-hero.*?</section>~s', $html, 'top of the page'), 'Enroll button near the top');
+
+        $this->assertGreaterThan(strpos($how, '</ol>'), strpos($how, $link), 'the Enroll button is not under the numbered boxes');
+        $this->assertSame($this->readable($top), $this->readable($link));
+        $this->assertSame(__('course.enroll'), $this->readable($link));
+        $this->assertStringContainsString('href="' . self::COURSE . '/enroll"', $link);
+        $this->assertStringContainsString('data-enroll-open', $link);
+        $this->assertSame(1, substr_count($how, 'data-button'), 'How it works has more than one button');
+
+        $signedIn = $this->actingAs(User::factory()->create())->get(self::COURSE . '/')->assertOk()->getContent();
+        $mine = $button($section($signedIn), 'button under How it works, signed in');
+        $this->assertSame(__('course.go_to_my_course'), $this->readable($mine));
+        $this->assertStringContainsString('href="' . self::COURSE . '/my-course"', $mine);
+        $this->assertStringNotContainsString('data-enroll-open', $mine);
     }
 }

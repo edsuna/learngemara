@@ -136,6 +136,89 @@ test.describe('Course landing page (spec)', () => {
         expect(await styleOf(slot, 'backgroundColor')).toBe(await themeColor(page, 'ink'));
     });
 
+    test('COURSE-24 a video is under the headline at full width, after Enroll, with the badge on its corner', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        const slot = page.locator('[data-slot]');
+        test.skip(await slot.count() === 0, 'This server has no landing video address configured.');
+
+        const enrolls = page.locator('[data-hero] a[href$="/enroll"]');
+        await expect(enrolls).toHaveCount(1);
+
+        // From the top: the headline, the line, the "Whether" line, Enroll, the video.
+        const parts = [page.locator('h1'), page.locator('main p').nth(0), page.locator('main p').nth(1), enrolls, slot];
+        let above = null;
+        for (const part of parts) {
+            const shape = await part.boundingBox();
+            if (above) {
+                expect(shape.y).toBeGreaterThanOrEqual(above.y + above.height - 1);
+            }
+            above = shape;
+        }
+        // The example link is between Enroll's top and the video, and there is space above the video.
+        const panel = await slot.boundingBox();
+        const enroll = await enrolls.boundingBox();
+        const example = await page.locator('main a[href*="/gemara_cases"]').first().boundingBox();
+        expect(example.y).toBeGreaterThanOrEqual(enroll.y);
+        expect(example.y + example.height).toBeLessThanOrEqual(panel.y);
+        expect(panel.y - (enroll.y + enroll.height)).toBeGreaterThanOrEqual(24);
+
+        // As wide as the page's content.
+        const content = await page.locator('main').evaluate((main) => {
+            const style = getComputedStyle(main);
+            return main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        });
+        expect(Math.abs(panel.width - content)).toBeLessThanOrEqual(1);
+
+        // The badge's middle is near the panel's top outer corner.
+        const badge = await page.locator('[data-badge]').boundingBox();
+        expect(Math.abs(badge.x + badge.width / 2 - (panel.x + panel.width))).toBeLessThanOrEqual(badge.width);
+        expect(Math.abs(badge.y + badge.height / 2 - panel.y)).toBeLessThanOrEqual(badge.height);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
+    });
+
+    test('COURSE-26 the top bar offers Enroll beside Sign in, and it opens the Enroll pop-up', async ({ page }) => {
+        for (const path of ['/', '/privacy']) {
+            await page.goto(COURSE + path);
+            const enroll = page.locator('nav a[href$="/enroll"]');
+            await expect(enroll).toBeVisible();
+            await expect(page.locator('nav a[href*="/sign-in"]')).toBeVisible();
+
+            await enroll.click();
+            await expect(page.locator('dialog[data-enroll-dialog]')).toBeVisible();
+            await expect(page).toHaveURL(COURSE + path);
+        }
+
+        await page.goto(COURSE + '/enroll');
+        await expect(page.locator('nav a[href$="/enroll"]')).toHaveCount(0);
+    });
+
+    test('COURSE-27 an Enroll button under the numbered boxes opens the Enroll pop-up', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        const enroll = page.locator('section[aria-labelledby="how-it-works"] a[href$="/enroll"]');
+        await expect(enroll).toBeVisible();
+
+        const boxes = await page.locator('[data-boxes]').boundingBox();
+        const button = await enroll.boundingBox();
+        expect(button.y).toBeGreaterThanOrEqual(boxes.y + boxes.height);
+
+        await enroll.click();
+        await expect(page.locator('dialog[data-enroll-dialog]')).toBeVisible();
+        await expect(page).toHaveURL(COURSE + '/');
+    });
+
+    test('COURSE-24 in a laptop window Enroll and the top of the video are in view', async ({ page }) => {
+        await page.setViewportSize({ width: 1366, height: 650 });
+        await page.goto(COURSE + '/');
+        const frame = page.locator('[data-slot] iframe');
+        test.skip(await frame.count() === 0, 'This server has no landing video address configured.');
+
+        await expect(enrollLink(page)).toBeInViewport({ ratio: 1 });
+        // The video itself, not only the dark panel's edge.
+        await expect(frame).toBeInViewport();
+        expect((await frame.boundingBox()).y).toBeLessThan(650 - 40);
+    });
+
     test('COURSE-14 the site colors, fonts and logo are used', async ({ page }) => {
         await page.goto(COURSE + '/');
         await expect(page.locator('nav img[src*="course-logo"]')).toBeVisible();
@@ -185,8 +268,8 @@ test.describe('Course landing page (spec)', () => {
         expect(total).toBeGreaterThan(1);
 
         const answer = (i) => questions.nth(i).locator('[data-answer]');
-        await expect(answer(0)).toBeVisible();
-        for (let i = 1; i < total; i++) {
+        expect(total).toBeLessThanOrEqual(8);
+        for (let i = 0; i < total; i++) {
             await expect(answer(i)).toBeHidden();
         }
 
@@ -310,6 +393,87 @@ test.describe('Course landing page on a phone (spec)', () => {
         }
         expect(shapes[1].y).toBeGreaterThan(shapes[0].y + shapes[0].height - 1);
         expect(shapes[2].y).toBeGreaterThan(shapes[1].y + shapes[1].height - 1);
+    });
+
+    test('COURSE-24 on a phone: the two lines, Enroll, the example link, the video, then the badge', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        const slot = page.locator('[data-slot]');
+        test.skip(await slot.count() === 0, 'This server has no landing video address configured.');
+
+        const parts = [
+            page.locator('h1'),
+            page.locator('main p').nth(0),
+            page.locator('main p').nth(1),
+            page.locator('[data-hero] a[href$="/enroll"]'),
+            page.locator('main a[href*="/gemara_cases"]').first(),
+            slot,
+            page.locator('[data-badge]'),
+        ];
+        let above = null;
+        for (const part of parts) {
+            const shape = await part.boundingBox();
+            if (above) {
+                expect(shape.y).toBeGreaterThanOrEqual(above.y + above.height - 1);
+            }
+            above = shape;
+        }
+    });
+
+    test('COURSE-26 on a phone Sign in and Enroll both show next to the logo, and the page does not scroll sideways', async ({ page }) => {
+        for (const width of [390, 360]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto(COURSE + '/');
+            await expect(page.locator('nav a[href$="/enroll"]')).toBeInViewport({ ratio: 1 });
+            await expect(page.locator('nav a[href*="/sign-in"]')).toBeInViewport({ ratio: 1 });
+            await expect(page.locator('nav button[aria-controls="course-menu"]')).toBeInViewport({ ratio: 1 });
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+            expect(overflow, `at ${width} px`).toBeLessThanOrEqual(0);
+        }
+    });
+
+    test('COURSE-27 on a phone the Enroll button shows under the numbered boxes', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        const enroll = page.locator('section[aria-labelledby="how-it-works"] a[href$="/enroll"]');
+        await expect(enroll).toBeVisible();
+
+        const boxes = await page.locator('[data-boxes]').boundingBox();
+        const button = await enroll.boundingBox();
+        expect(button.y).toBeGreaterThanOrEqual(boxes.y + boxes.height);
+        expect(button.x + button.width).toBeLessThanOrEqual(PHONE.width);
+
+        await enroll.click();
+        await expect(page.locator('dialog[data-enroll-dialog]')).toBeVisible();
+    });
+
+    test('COURSE-25 on a phone each numbered box is compact: the picture beside the point, the text its full size', async ({ page }) => {
+        const measure = () => page.locator('[data-box]').evaluateAll((boxes) => boxes.map((box) => {
+            const picture = box.querySelector('[data-picture]').getBoundingClientRect();
+            const point = box.querySelector('[data-point]').getBoundingClientRect();
+            return {
+                height: box.getBoundingClientRect().height,
+                picture: { left: picture.left, right: picture.right, top: picture.top, bottom: picture.bottom },
+                point: { left: point.left, top: point.top, bottom: point.bottom },
+                sizes: [...box.querySelectorAll('[data-point] p')].map((line) => getComputedStyle(line).fontSize),
+            };
+        }));
+
+        await page.goto(COURSE + '/');
+        const phone = await measure();
+        await page.setViewportSize({ width: 1280, height: 720 });
+        const computer = await measure();
+        expect(phone).toHaveLength(3);
+
+        for (let i = 0; i < 3; i++) {
+            // Beside: the point starts where the picture ends, and they share a height.
+            expect(phone[i].point.left, `box ${i + 1}`).toBeGreaterThanOrEqual(phone[i].picture.right - 1);
+            expect(phone[i].point.top, `box ${i + 1}`).toBeLessThan(phone[i].picture.bottom);
+            expect(phone[i].point.bottom, `box ${i + 1}`).toBeGreaterThan(phone[i].picture.top);
+
+            expect(phone[i].height, `box ${i + 1}`).toBeLessThan(computer[i].height);
+            expect(phone[i].sizes, `box ${i + 1}`).toEqual(computer[i].sizes);
+        }
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
     });
 
     test('COURSE-11 the slideshow slot is 4 to 5 on a phone', async ({ page }) => {
