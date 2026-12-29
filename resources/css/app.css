@@ -203,3 +203,13 @@ input:invalid, textarea:invalid, select:invalid {
 [data-enroll-dialog]::backdrop {
     background-color: color-mix(in srgb, var(--color-ink) 60%, transparent);
 }
+
+/* The Enroll button, dimmed until the sign-up form is complete; the layout's script sets
+   data-ready, so without a script it looks as before (ENROLL-52). */
+[data-enroll-submit] {
+    transition: opacity 150ms ease;
+}
+
+[data-enroll-submit][data-ready="false"] {
+    opacity: 0.5;
+}

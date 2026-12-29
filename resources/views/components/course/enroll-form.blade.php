@@ -39,21 +39,23 @@
         @endif
 
         <div class="grid gap-4 sm:grid-cols-2">
-        <div>
+        <div data-field="name">
             <label for="{{ $from === null ? 'name' : 'enroll-dialog-name' }}" class="block font-medium">{{ __('course.name_label') }}</label>
             <input id="{{ $from === null ? 'name' : 'enroll-dialog-name' }}" name="name" type="text" required maxlength="255" autocomplete="name" dir="auto" value="{{ ($from === null ? old('via') === null : $errors->getBag('enroll')->isNotEmpty()) ? old('name') : '' }}" {{ $focus === 'name' ? 'autofocus' : '' }} data-enroll-first class="mt-2 w-full rounded-field border border-ink bg-card p-3">
             <x-course.field-error name="name" :bag="$from === null ? 'default' : 'enroll'" />
+            <p data-client-error="name" role="alert" hidden class="mt-2 rounded-field border-s-4 border-ruling bg-wash px-3 py-2 font-semibold text-ink">{{ __('course.name_required') }}</p>
         </div>
 
-        <div>
+        <div data-field="email">
             <label for="{{ $from === null ? 'email' : 'enroll-dialog-email' }}" class="block font-medium">{{ __('course.email_label') }}</label>
             <input id="{{ $from === null ? 'email' : 'enroll-dialog-email' }}" name="email" type="email" required maxlength="255" autocomplete="email" dir="ltr" value="{{ ($from === null ? old('via') === null : $errors->getBag('enroll')->isNotEmpty()) ? old('email') : '' }}" {{ $focus === 'email' ? 'autofocus' : '' }} class="mt-2 w-full rounded-field border border-ink bg-card p-3">
             <x-course.field-error name="email" :bag="$from === null ? 'default' : 'enroll'" />
+            <p data-client-error="email" role="alert" hidden class="mt-2 rounded-field border-s-4 border-ruling bg-wash px-3 py-2 font-semibold text-ink">{{ __('course.email_invalid') }}</p>
         </div>
         </div>
 
         {{-- The password message is about the pair, so it spans both boxes, under them. --}}
-        <div>
+        <div data-field="password">
         <div class="grid gap-4 sm:grid-cols-2">
         <div>
             {{-- The Show switch (ENROLL-51): hidden until the layout's script shows it, so
@@ -71,9 +73,14 @@
         </div>
         </div>
         <x-course.field-error name="password" :bag="$from === null ? 'default' : 'enroll'" />
+        <p data-client-error="password" role="alert" hidden class="mt-2 rounded-field border-s-4 border-ruling bg-wash px-3 py-2 font-semibold text-ink">{{ __('course.password_too_short') }}</p>
+        <p data-client-error="confirm" role="alert" hidden class="mt-2 rounded-field border-s-4 border-ruling bg-wash px-3 py-2 font-semibold text-ink">{{ __('course.passwords_differ') }}</p>
         </div>
 
-        <x-course.button type="submit" class="w-full sm:w-auto">{{ __('course.intake_submit') }}</x-course.button>
+        {{-- Dimmed by the layout's script until every box is right, and still pressable: pressed
+             early it sends nothing and shows the first box that needs something, with the hidden
+             messages above (ENROLL-52). Without a script it looks and works as before. --}}
+        <x-course.button type="submit" data-enroll-submit class="w-full sm:w-auto">{{ __('course.intake_submit') }}</x-course.button>
 
         <p class="text-sm">
             {{ __('course.data_line') }}

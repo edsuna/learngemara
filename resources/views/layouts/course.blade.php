@@ -159,6 +159,59 @@
                  in Enroll is carried over (ENROLL-43, ENROLL-49). --}}
             <script>
                 (function () {
+                    // The Enroll button, dimmed until every box is right (ENROLL-52). It stays
+                    // pressable: pressed early it sends nothing, puts the cursor in the first box
+                    // that needs something and shows that box's message. The server still checks.
+                    document.querySelectorAll('[data-enroll-submit]').forEach(function (submit) {
+                        var form = submit.closest('form');
+                        var box = function (name) {
+                            return form.querySelector('[name="' + name + '"]');
+                        };
+                        // Each problem: its message, and the box the cursor goes to.
+                        function problems() {
+                            var found = [];
+                            if (!box('name').value.trim()) found.push(['name', 'name']);
+                            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(box('email').value.trim())) found.push(['email', 'email']);
+                            if (box('password').value.length < 8) {
+                                found.push(['password', 'password']);
+                            } else if (box('password_confirmation').value !== box('password').value) {
+                                found.push(['confirm', 'password']);
+                            }
+                            return found;
+                        }
+                        function refresh() {
+                            var found = problems();
+                            var open = found.map(function (problem) { return problem[0]; });
+                            submit.dataset.ready = found.length ? 'false' : 'true';
+                            // A message shown by an early press goes once its box is right.
+                            form.querySelectorAll('[data-client-error]').forEach(function (message) {
+                                if (open.indexOf(message.dataset.clientError) === -1) {
+                                    message.hidden = true;
+                                }
+                            });
+                        }
+                        form.addEventListener('input', refresh);
+                        form.addEventListener('change', refresh);
+                        form.addEventListener('submit', function (event) {
+                            var found = problems();
+                            if (!found.length) {
+                                return;
+                            }
+                            event.preventDefault();
+                            var key = found[0][0];
+                            form.querySelectorAll('[data-client-error]').forEach(function (message) {
+                                message.hidden = message.dataset.clientError !== key;
+                            });
+                            // The server's own message for that box would say the same: one at a time.
+                            var field = form.querySelector('[data-field="' + found[0][1] + '"]');
+                            field.querySelectorAll('[role="alert"]:not([data-client-error])').forEach(function (old) {
+                                old.hidden = true;
+                            });
+                            box(found[0][1]).focus();
+                        });
+                        refresh();
+                    });
+
                     // The password's Show switch (ENROLL-51): shown only now that a script runs.
                     // It changes only what is on the screen; sending the form puts the dots back.
                     document.querySelectorAll('[data-password-toggle]').forEach(function (toggle) {
@@ -176,8 +229,11 @@
                         toggle.addEventListener('click', function () {
                             setShown(toggle.getAttribute('aria-pressed') !== 'true');
                         });
-                        toggle.closest('form').addEventListener('submit', function () {
-                            setShown(false);
+                        toggle.closest('form').addEventListener('submit', function (event) {
+                            // Only when the form really goes: an early press keeps what is shown.
+                            if (!event.defaultPrevented) {
+                                setShown(false);
+                            }
                         });
                     });
 
