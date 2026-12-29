@@ -2,7 +2,8 @@
 
 {{-- Review your answers, after the last exercise (LESSON-05). It takes lesson, items
      (question, kind, right, answer, correctOption, model), courseUrl, streak and
-     sample. Fewer and smaller words than a lesson, and a mark on every result. --}}
+     sample. For a choice, answer is the option picked. Fewer and smaller words than a
+     lesson. The sentence under the heading shows only when answers are listed. --}}
 
 @section('title', __('course.feedback_heading'))
 
@@ -14,6 +15,9 @@
             @endif
             <p class="text-sm font-semibold uppercase tracking-wide">{{ __('course.lesson_place', ['lesson' => $lesson['number']]) }}</p>
             <x-course.heading level="h1" size="minor">{{ __('course.feedback_heading') }}</x-course.heading>
+            @if (count($items))
+                <p data-feedback-lead>{{ __('course.feedback_lead') }}</p>
+            @endif
         </header>
 
         @foreach ($items as $item)

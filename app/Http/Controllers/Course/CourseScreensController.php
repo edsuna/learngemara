@@ -126,6 +126,7 @@ class CourseScreensController extends Controller
                     'question' => $exercise['question'],
                     'kind' => 'choice',
                     'right' => $exercise['sample_picked'] === $exercise['correct'],
+                    'answer' => $exercise['options'][$exercise['sample_picked']],
                     'correctOption' => $exercise['options'][$exercise['correct']],
                 ];
             } elseif (isset($exercise['model_answer'])) {
@@ -208,6 +209,8 @@ class CourseScreensController extends Controller
     {
         $data = __('course_sample.lessons.' . $lesson);
         $data['video'] = null;
+        // The first lesson's button reads Get started, and a sentence introduces its questions.
+        $data['first'] = $lesson === 'intro';
 
         if ($lesson === 'intro') {
             $data['exercises'] = [

@@ -163,6 +163,8 @@ return [
     'review_lesson' => 'Review',
     'do_exercises' => 'Do the exercises',
     'practice' => 'Practice',
+    // Above the lesson list, counted from the list (the brief of 2026-12-27, item 7).
+    'lessons_completed' => ':done of :total completed',
     'streak' => ':count-day streak',
 
     // A lesson, its exercises and the review of the answers
@@ -172,6 +174,10 @@ return [
     'lesson_text_heading' => 'Read it as text',
     'video_empty' => 'The video will appear here.',
     'start_exercises' => 'Start the exercises',
+    // The first lesson: its button, and the sentence above its first question. ChatGPT's
+    // wording, approved by Avigail on 2026-12-27 (item 6): use it exactly as written.
+    'get_started' => 'Get started',
+    'intro_lead' => 'Before we dive into the method, let\'s take a moment to think about where you\'re starting and what you\'d like to achieve.',
     // Layout two's end screen, on the video. "Exercises", never "homework" (2026-12-23).
     'go_to_exercises' => 'Go to the exercises',
     'rewatch' => 'Rewatch',
@@ -182,11 +188,14 @@ return [
     'answer_right' => 'Correct',
     'answer_wrong' => 'Not quite',
     'right_option' => 'The answer: :option',
-    // A written answer is not graded, so it is never called correct.
-    'result_answered' => 'Answered',
+    // The option I picked, under a multiple-choice question in the review (item 10).
+    'picked_option' => 'Your answer: :option',
+    // A written answer is not graded, so it carries no mark and no word.
     'your_answer' => 'Your answer',
     'model_answer' => 'Example answer',
     'feedback_heading' => 'Review your answers',
+    // Under the heading when the review lists answers. ChatGPT's wording (item 10).
+    'feedback_lead' => 'Review your answers and compare your written responses with the examples.',
     'lesson_done' => 'Lesson complete!',
     'back_to_course' => 'Back to my course',
 

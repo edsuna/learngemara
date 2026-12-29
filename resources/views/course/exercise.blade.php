@@ -16,6 +16,10 @@
             @endif
             <x-course.step :current="$number" :total="$total" />
             <x-course.heading level="h1" size="minor">{{ $lesson['title'] }}</x-course.heading>
+            {{-- The sentence that introduces the first lesson's questions, above the first (LESSON-06). --}}
+            @if (($lesson['first'] ?? false) && $number === 1)
+                <p data-intro-lead class="text-lg">{{ __('course.intro_lead') }}</p>
+            @endif
         </header>
 
         @php

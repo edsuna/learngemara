@@ -14,6 +14,12 @@
         // (ENROLL-47). After a refused sign-up in it, the first box with a problem (ENROLL-44).
         $enrollPopUp = $signInPopUp && ! request()->routeIs('course.enroll');
         $enrollBag = $errors->getBag('enroll');
+        // My course, for the click-through's sample student or an enrolled student who is
+        // signed in. With it, on a phone My course sits next to the logo and Sign out
+        // moves into the menu (COURSE-15); on a computer the bar is as it was.
+        $myCourseUrl = ! empty($sampleStudent)
+            ? route('course.screens.my-course', 'in-progress')
+            : (auth()->user()?->enrollment ? route('course.my') : null);
         $enrollFocus = old('via') === 'dialog'
             ? collect(['name', 'email', 'password'])->first(fn ($box) => $enrollBag->has($box))
             : null;
@@ -31,6 +37,9 @@
                 {{-- Source order is the keyboard order: on a phone the icon comes before the
                      links it opens, and the order classes put Sign in to its left. --}}
                 <div class="flex items-center gap-x-3 font-medium sm:gap-x-5">
+                    @if ($myCourseUrl)
+                        <x-course.button :href="$myCourseUrl" variant="outline" size="small" data-my-course-phone :aria-current="request()->routeIs('course.my') ? 'page' : null" class="sm:hidden">{{ __('course.my_course_link') }}</x-course.button>
+                    @endif
                     <button type="button" aria-label="{{ __('course.menu_label') }}" aria-expanded="false" aria-controls="course-menu" class="cursor-pointer p-2 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:hidden">
                         <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                             <path d="M4 6h16M4 12h16M4 18h16" />
@@ -43,9 +52,9 @@
                              click-through's student screens show the signed-in bar with a sample
                              name, and My course stays in the click-through (SCREENS-08). --}}
                         @if (! empty($sampleStudent))
-                            <a href="{{ route('course.screens.my-course', 'in-progress') }}" data-preview-my-course class="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">{{ __('course.my_course_link') }}</a>
+                            <a href="{{ route('course.screens.my-course', 'in-progress') }}" data-preview-my-course class="hidden min-h-11 items-center font-semibold underline-offset-4 hover:underline sm:inline-flex">{{ __('course.my_course_link') }}</a>
                         @elseif (auth()->user()?->enrollment)
-                            <a href="{{ route('course.my') }}" @if (request()->routeIs('course.my')) aria-current="page" @endif class="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">{{ __('course.my_course_link') }}</a>
+                            <a href="{{ route('course.my') }}" @if (request()->routeIs('course.my')) aria-current="page" @endif class="hidden min-h-11 items-center font-semibold underline-offset-4 hover:underline sm:inline-flex">{{ __('course.my_course_link') }}</a>
                         @endif
                         <a href="{{ request()->routeIs('course.landing') ? '' : route('course.landing') }}#about-the-method" class="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{{ __('course.about_method_link') }}</a>
                         <a href="{{ $toolAddress }}" class="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{{ __('course.use_tool') }}</a>
@@ -55,6 +64,20 @@
                         @elseif (! empty($sampleStudent))
                             <span data-preview-student class="inline-flex min-h-11 flex-col items-start justify-center gap-0.5">{{ __('course_sample.student_name') }} <span data-preview-tag class="rounded-mark bg-act px-2 text-xs font-semibold text-ink">{{ __('course.sample_mark') }}</span></span>
                         @endauth
+
+                        {{-- Sign out, last in the menu, for anyone who has My course: inside the
+                             menu on a phone, at the end of the bar on a computer (COURSE-15). --}}
+                        @if ($myCourseUrl)
+                            @auth
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <x-course.button type="submit" variant="outline" size="small">{{ __('course.sign_out') }}</x-course.button>
+                                </form>
+                            @else
+                                {{-- Sends nothing: nobody is signed in to the click-through. --}}
+                                <x-course.button variant="outline" size="small" data-preview-sign-out>{{ __('course.sign_out') }}</x-course.button>
+                            @endauth
+                        @endif
                     </div>
 
                     {{-- The student's streak, on the course screens that have one (LESSON-07). --}}
@@ -62,15 +85,15 @@
                         <span data-streak class="absolute bottom-2 start-4 inline-flex min-h-9 items-center whitespace-nowrap rounded-button bg-act px-3 text-sm font-semibold text-ink sm:static sm:order-first sm:min-h-11 sm:px-4">{{ __('course.streak', ['count' => $streak]) }}</span>
                     @endif
 
+                    {{-- Sign in and Enroll for a visitor; Sign out for someone signed in who has
+                         no My course. --}}
+                    @unless ($myCourseUrl)
                     <div class="order-first flex items-center gap-x-2 sm:order-last sm:gap-x-3">
                         @auth
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <x-course.button type="submit" variant="outline" size="small">{{ __('course.sign_out') }}</x-course.button>
                             </form>
-                        @elseif (! empty($sampleStudent))
-                            {{-- Sends nothing: nobody is signed in to the click-through. --}}
-                            <x-course.button variant="outline" size="small" data-preview-sign-out>{{ __('course.sign_out') }}</x-course.button>
                         @elseif (! request()->routeIs('course.signin'))
                             {{-- Opens the pop-up; without a script it is the link to the sign-in page,
                                  carrying this page so signing in returns here (SIGNIN-02, SIGNIN-20).
@@ -85,6 +108,7 @@
                             <x-course.button :href="route('course.enroll')" :data-enroll-open="$enrollPopUp" size="small">{{ __('course.enroll_top') }}</x-course.button>
                         @endif
                     </div>
+                    @endunless
                 </div>
             </div>
         </nav>

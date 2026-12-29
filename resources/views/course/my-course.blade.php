@@ -28,6 +28,11 @@
         @if (count($lessons))
             <section aria-labelledby="course-path" class="flex flex-col gap-3">
                 <x-course.heading id="course-path" size="minor">{{ __('course.path_heading') }}</x-course.heading>
+                {{-- Counted from the list: a lesson is completed once it is watched (MYCOURSE-03). --}}
+                <p data-lessons-completed class="font-semibold">{{ __('course.lessons_completed', [
+                    'done' => collect($lessons)->whereIn('state', ['watched', 'current-watched'])->count(),
+                    'total' => count($lessons),
+                ]) }}</p>
                 <x-course.path :lessons="$lessons" />
             </section>
         @endif

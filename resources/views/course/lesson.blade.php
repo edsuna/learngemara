@@ -1,6 +1,6 @@
 @extends('layouts.course')
 
-{{-- A lesson (LESSON-01). It takes lesson (number, title, text, video),
+{{-- A lesson (LESSON-01). It takes lesson (number, title, text, video, first),
      exercisesUrl, ended and rewatchUrl, with streak and sample. The video is as wide
      as the content, never taller than the window (LESSON-08).
      One layout (Avigail, 2026-12-24): the video, Start the exercises, the text, and
@@ -9,6 +9,11 @@
      real video yet, so the end is shown only when asked. --}}
 
 @section('title', $lesson['title'])
+
+@php
+    // On the first lesson both buttons read Get started (LESSON-12).
+    $startLabel = ($lesson['first'] ?? false) ? __('course.get_started') : __('course.start_exercises');
+@endphp
 
 @section('main')
     <div data-lesson-page class="flex flex-col gap-5 py-6 sm:py-8">
@@ -28,7 +33,7 @@
             @endif
         </x-course.video-slot>
 
-        <x-course.button :href="$exercisesUrl" class="self-start" data-start-exercises data-main-action arrow>{{ __('course.start_exercises') }}</x-course.button>
+        <x-course.button :href="$exercisesUrl" class="self-start" data-start-exercises data-main-action arrow>{{ $startLabel }}</x-course.button>
 
         <section data-lesson-text class="flex max-w-prose flex-col gap-3">
             <x-course.heading size="minor">{{ __('course.lesson_text_heading') }}</x-course.heading>
@@ -37,6 +42,6 @@
 
         {{-- A student who reads instead of watching also reaches the exercises (2026-12-23).
              The first button stays the page's one main action. --}}
-        <x-course.button :href="$exercisesUrl" class="self-start" data-start-exercises arrow>{{ __('course.start_exercises') }}</x-course.button>
+        <x-course.button :href="$exercisesUrl" class="self-start" data-start-exercises arrow>{{ $startLabel }}</x-course.button>
     </div>
 @endsection
