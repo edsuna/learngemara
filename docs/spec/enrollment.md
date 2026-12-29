@@ -52,7 +52,8 @@ account. It should be on top, not on the bottom." She keeps the name: "we call i
 fine."
 
 Every Enroll button on a course page opens the Enroll pop-up over the page for someone not signed in:
-the landing page's button near the top and the one in its closing panel. It is the browser's own
+the landing page's button near the top, the one under its numbered boxes (`course-landing.md`,
+COURSE-27) and the one in its closing panel. It is the browser's own
 dialog, like the sign-in pop-up (`course-signin.md`), and is a second dialog beside it. It holds, in
 this order:
 

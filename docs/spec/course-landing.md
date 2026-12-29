@@ -27,6 +27,23 @@ tool keeps its own name, "Analytic Skillset Tool", which is David's.
 
 The course pages say "Sign in". The tool's top bar keeps "Log in" (`HOME-03`).
 
+The words at the top of the page and in the first two numbered boxes come from the review of
+2026-12-27 (`learngemara-docs/product/design-review/2026-12-27/`, the brief's items 1 and 2), which
+Avigail approved the same day. They are used exactly as written there, so `COURSE-23` quotes them:
+
+- under the headline: "A free five-week course. Learn the method through two-minute daily videos
+  and practice on real Gemara cases."
+- "Whether you're new to Gemara or have been learning for years, this course is for you." A visitor
+  should recognize themselves without opening the questions. It sits under that line, above
+  Enroll, as the review put it. Avigail, 2026-12-29, after seeing it moved down to the video: "I
+  want this above the enroll button."
+- the badge: "FREE · FIVE WEEKS · DAILY PRACTICE".
+- the first box: "Watch a two-minute lesson." The second: "Practice what you've learned on real
+  Gemara cases."
+
+The headline does not change: "the way an expert does" is crucial to David. The third box stays
+"Keep using it."
+
 ## Going to the tool
 
 Links to the tool always leave the course address, using the `course.tool_url` setting. Until the
@@ -67,21 +84,70 @@ The logo is the existing file, `images/course-logo.png`.
 
 ## The slideshow slot
 
-The dark panel under the hero holds the slideshow, or a video. The page decides only the shape of the
-panel: wide (16 to 9) on a computer and tall (4 to 5) on a phone. Whatever is configured fills it.
-With nothing configured the panel is not shown at all.
+A dark panel holds the slideshow, or a video. The page decides only the shape of the panel: wide
+(16 to 9) on a computer and tall (4 to 5) on a phone. Whatever is configured fills it. With nothing
+configured the panel is not shown at all, and the top of the page is as it was: the headline and
+its text, with the badge beside them.
+
+The review of 2026-12-27 (the brief's item 4) asked that the video persuade a visitor who is
+undecided and never stand between a ready visitor and Enroll, and drew it beside the headline.
+Avigail saw that built on 2026-12-29 and moved the video back under the headline: "Move the video
+back. We can definitely shorten the area of the headline. It's taking up too much space there. We
+can shrink the headline so that the top of the video is seen automatically. And it should only
+start playing as the person scrolls and hits halfway of the video. I guess it makes a good point
+that the enroll button should be on top and under the video."
+
+She then saw that built, the same day, and settled where Enroll goes: "I actually like the current
+live design where there is an enroll button on top. Yes, it should definitely go on the top bar.
+Definitely. But we had the video when it ends send us to the enroll or rewatch. So that's where the
+enroll can sit." So there is no Enroll button under the video: Enroll is in the top bar (see Menu
+and footer), above the video, and on the slideshow's own last slide.
+
+So with a video the top of the page reads, on a computer and on a phone: the headline, the line
+under it, the "Whether you're new" line, Enroll, the link to the example case, some empty space,
+and the video panel as wide as the page's content. The headline is set smaller than it is without
+a video and the spacing is tighter, so that in a laptop window Enroll and the top of the video show
+without scrolling. On a computer the badge sits on the panel's top outer corner; on a phone it
+follows the panel.
+
+Starting to play only once half of it is in view is the slideshow's own doing: the slideshow page
+waits until half of its picture is in the window, then starts once, and with reduced motion it
+waits for its play button. The landing page adds nothing to that, and it is not tested here,
+because the slideshow is not part of this repository. A different video would need its own way to
+wait.
+
+## The numbered boxes on a phone
+
+On a phone the three boxes stay one under another, and each becomes compact: its picture, drawn
+small, beside its point (the review of 2026-12-27, the brief's item 3). This keeps the pictures and
+shortens the scroll. The reading text keeps its size.
+
+## Enroll under How it works
+
+Under the three numbered boxes is one more Enroll button, on a computer and on a phone. Avigail,
+2026-12-29: "I think we should have an enroll button under How it works." It is the same button as
+the one near the top: for a visitor it opens the Enroll pop-up, and for someone signed in it reads
+"Go to my course".
 
 ## Menu and footer
 
 The menu holds About the method and Use the tool, and the student's name once signed in. Sign in, or
-Sign out, stays outside the menu so it is always one tap away. Contact, Privacy and Accessibility
+Sign out, stays outside the menu so it is always one tap away. Beside Sign in, a visitor who is not
+signed in has Enroll (Avigail, 2026-12-29: "It should have a signed in option and an enroll
+option"). It opens the Enroll pop-up, as every Enroll button does. The enroll page itself does not
+show it, and nobody signed in sees it. Contact, Privacy and Accessibility
 live in a footer at the bottom of every course page.
 
 ## Questions and answers
 
 The questions and their answers are a list in `lang/en/course.php`. The page shows however many the
-list holds. They open and close without any script, so they work with a mouse, a finger or a
-keyboard.
+list holds, and the list holds at most eight. They open and close without any script, so they work
+with a mouse, a finger or a keyboard.
+
+Every question starts closed. Avigail, 2026-12-29: "We can have a max of 8 questions. All Q&A should
+start closed." The wording is ChatGPT's, which she passed on the same day, used exactly as written;
+it calls the tool the "case analysis tool", her choice. The round buttons keep the three colors in
+turn.
 
 ---
 
@@ -168,7 +234,7 @@ Feature: Course landing page
   Scenario: COURSE-11 - The slideshow slot appears only when there is something to show (specified)
     Given a landing video address is configured
     When I open the course landing page
-    Then a dark panel under the hero shows it
+    Then a dark panel shows it
     And the panel is 16 to 9 on a computer-width screen
     And the panel is 4 to 5 on a phone-width screen
     When no landing video address is configured
@@ -201,7 +267,7 @@ Feature: Course landing page
   Scenario: COURSE-15 - On a phone the top bar collapses into a menu          (specified)
     Given a phone-width screen
     When I open any course page
-    Then next to the logo I see only "Sign in", or "Sign out" if I am signed in, and a menu icon
+    Then next to the logo I see only "Sign in" and "Enroll", or "Sign out" if I am signed in, and a menu icon
     When I open the menu, by tapping or with the keyboard
     Then I see About the method and Use the tool
     And my name, if I am signed in
@@ -220,7 +286,8 @@ Feature: Course landing page
   Scenario: COURSE-17 - Questions and answers open and close                  (specified)
     When I open the course landing page
     Then I see every question from the wording file
-    And the first answer is showing and the others are hidden
+    And there are no more than eight
+    And every answer is hidden
     When I click a hidden question
     Then its answer shows
     When I click it again
@@ -256,4 +323,64 @@ Feature: Course landing page
     And the title a shared link shows is "How to Learn Gemara"
     And the video frame, when there is one, is titled "How to Learn Gemara"
     And "The Analytic Skillset Course" is nowhere on the page
+
+  # US-W1
+  Scenario: COURSE-23 - The wording at the top of the page                    (specified)
+    When I open the course landing page
+    Then the headline is "Learn to analyze a case in Gemara the way an expert does."
+    And the line under it is "A free five-week course. Learn the method through two-minute daily videos and practice on real Gemara cases."
+    And under that line, before the Enroll link, is "Whether you're new to Gemara or have been learning for years, this course is for you."
+    And the badge reads "FREE · FIVE WEEKS · DAILY PRACTICE"
+    And the first numbered box reads "Watch a two-minute lesson."
+    And the second reads "Practice what you've learned on real Gemara cases."
+    And the third reads "Keep using it."
+
+  # US-W1
+  Scenario: COURSE-26 - The top bar offers Enroll to a visitor                 (specified)
+    Given I am not signed in
+    When I open any course page other than the enroll page
+    Then the top bar has an Enroll button beside "Sign in"
+    And it leads to "/enroll" on the course address
+    And on a page that has the Enroll pop-up, with a script, it opens the pop-up instead (ENROLL-40)
+    And on the sign-in page, which has no pop-up, it is the plain link
+    And on a phone-width screen both show next to the logo, and the page does not scroll sideways
+    When I open the enroll page
+    Then the top bar has no Enroll button
+    Given I am signed in
+    Then the top bar has no Enroll button
+
+  # US-W1
+  Scenario: COURSE-24 - With a video, Enroll comes before it                   (specified)
+    Given a landing video address is configured
+    When I open the course landing page
+    Then from the top I see the headline, the line under it, the "Whether you're new" line, the Enroll link, the link to the example case, and the video panel
+    And there is space between the Enroll link and the panel
+    And there is no Enroll link under the panel: the top of the page has one
+    And the panel is under the headline, as wide as the page's content
+    And the headline is set smaller than it is without a video
+    And on a computer-width screen the badge sits on the panel's top outer corner
+    And on a phone-width screen the badge follows the panel
+    And in a laptop window, 1366 by 650 pixels, the Enroll link and the top of the video are in view without scrolling
+    When no landing video address is configured
+    Then the badge is beside the headline, as before
+
+  # US-W1
+  Scenario: COURSE-25 - On a phone the numbered boxes are compact             (specified)
+    Given a phone-width screen
+    When I open the course landing page
+    Then in each numbered box the picture is beside the point, not above it
+    And each box is shorter than it is on a computer
+    And the point's text is the size it is on a computer
+
+  # US-W1
+  Scenario: COURSE-27 - Enroll under How it works                             (specified)
+    Given I am not signed in
+    When I open the course landing page
+    Then under the three numbered boxes, in the How it works section, is an Enroll button
+    And it reads the same as the Enroll button near the top
+    And it leads to "/enroll" on the course address
+    And with a script it opens the Enroll pop-up instead (ENROLL-40)
+    And it shows on a computer-width screen and on a phone-width screen
+    Given I am signed in
+    Then that button reads "Go to my course" and leads to my course page
 ```
