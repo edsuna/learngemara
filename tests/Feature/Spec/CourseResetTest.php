@@ -3,9 +3,13 @@
 namespace Tests\Feature\Spec;
 
 use App\Models\User;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -15,6 +19,7 @@ use Livewire\Livewire;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -120,6 +125,48 @@ class CourseResetTest extends TestCase
         $this->assertCount(1, $emails, 'not exactly one email: the account once, nobody else, no second within a minute');
         $this->assertSame('student@example.test', $emails[0]->getEnvelope()->getRecipients()[0]->getAddress());
         $this->assertStringContainsString('60 minutes', __('course.reset_sent'));
+    }
+
+    /**
+     * RESET-11 - Asking takes the same time for every email: the answer is ready before the
+     * link is made or the email is sent, and the email still goes out after the answer.
+     * RequestHandled fires when the answer is ready, before the work that runs after it.
+     * The time itself is measured by hand on the real site and listed in the PR.
+     */
+    #[Test]
+    public function the_answer_is_ready_before_the_link_is_made_or_sent(): void
+    {
+        $this->person();
+        $atAnswer = null;
+        Event::listen(RequestHandled::class, function () use (&$atAnswer) {
+            $atAnswer = [
+                'emails' => count($this->sentEmails()),
+                'links' => DB::table('password_reset_tokens')->count(),
+            ];
+        });
+
+        $this->from(self::ASK)->post(self::ASK, ['email' => 'student@example.test'])
+            ->assertRedirect(self::ASK)
+            ->assertSessionHas('reset_sent', true);
+
+        $this->assertSame(['emails' => 0, 'links' => 0], $atAnswer, 'the link was made or sent before the answer');
+        $this->assertCount(1, $this->sentEmails(), 'the email was not sent after the answer');
+        $this->assertSame(1, DB::table('password_reset_tokens')->where('email', 'student@example.test')->count());
+    }
+
+    /** RESET-11 - A failure while sending after the answer is logged, and the answer is the same. */
+    #[Test]
+    public function a_failure_while_sending_is_logged_and_the_answer_is_the_same(): void
+    {
+        Exceptions::fake();
+        $this->person();
+        Password::shouldReceive('sendResetLink')->once()->andThrow(new RuntimeException('the mail server refused'));
+
+        $this->from(self::ASK)->post(self::ASK, ['email' => 'student@example.test'])
+            ->assertRedirect(self::ASK)
+            ->assertSessionHas('reset_sent', true);
+
+        Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'the mail server refused');
     }
 
     /** RESET-03 - The email's link leads to the course screen, with my email filled in. */
