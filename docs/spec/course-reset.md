@@ -27,6 +27,9 @@ the same Hebrew-ready rules as the enroll page.
   also when the same email asks again within a minute: "If an account uses this email, we have sent
   it a link to set a new password. The link works for 60 minutes." The answer shows on the same
   screen. A stranger cannot use the screen to learn which emails have accounts.
+- **The answer also takes the same time** for every email. The link is made and the email is sent
+  after the answer has gone back to the browser, so the wait for the mail server does not show. A
+  failure while sending is written to the site's log; the person still sees the same answer.
 - **The tool's screen says otherwise:** "We can't find a user with that email address" for an unknown
   email. That wording is David's and stays. The difference is listed in the pull request for him.
 - **The email's link** leads to the course's "Set a new password" screen when the link was asked for
@@ -64,9 +67,15 @@ link; they do not prove a real email arrives. A real send still needs, from Avig
 - the domain's sender records, so other mail servers trust the email;
 - one real send from the course address and one from the tool's, checking inbox against spam.
 
-If email is ever sent from a queue instead of during the request, the link would be built from the
-site's main address setting rather than the address of the request. Today it is sent during the
-request.
+Since 2026-12-29 both sites send real email through the hosting's mail server, from
+do-not-reply@howtolearngemara.org. Measured that day on the course site, before this change: asking
+for an email with no account took 0.67 seconds, while an email with an account also waited for the
+mail server, so the time told a stranger which emails have accounts.
+
+The email is sent within the same request, after the answer has been sent to the browser. Both sites
+run PHP-FPM, which lets the answer go out first. A queue is not used: the servers have no queue
+worker, and an email sent from a queue would build its link from the site's main address setting
+rather than the address of the request.
 
 ## Database
 
@@ -156,6 +165,17 @@ Feature: Resetting a password on the course
     Then I can sign in with that password
     And my account is still linked to Google, and Google still signs me in
     And my name and email are unchanged
+
+  # US-W5
+  Scenario: RESET-11 - Asking takes the same time for every email             (specified)
+    # The test fakes mail. Timing on the real site is measured by hand and listed in the PR.
+    Given I am on the course's reset screen
+    When I ask for a link for an email that has an account
+    Then the answer is ready before the link is made or the email is sent
+    And the email with the link is sent after the answer
+    When sending the email fails after the answer
+    Then I still see the same answer
+    And the failure is written to the site's log
 
   Scenario: RESET-09 - The reset screens are ready for a second language and fit a phone (specified)
     When the reset screen templates are read
