@@ -80,6 +80,12 @@ return [
     'email_label' => 'Email',
     'password_label' => 'Password (at least 8 characters)',
     'password_confirmation_label' => 'Confirm your password',
+    // The sign-up form's password, with room for the Show switch beside it (Avigail,
+    // 2026-12-29, ENROLL-51). The reset screen keeps password_label.
+    'password_label_short' => 'Password (8+ characters)',
+    'password_show' => 'Show',
+    'password_hide' => 'Hide',
+    'password_show_label' => 'Show password',
 
     // Signing in on the course
     'signin_heading' => 'Sign in',

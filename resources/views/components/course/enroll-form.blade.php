@@ -7,7 +7,7 @@
      comes from lang/en/course.php and every side is start or end (ENROLL-25). --}}
 @props(['from' => null, 'focus' => null])
 
-<div {{ $attributes->class('space-y-5') }}>
+<div {{ $attributes->class('space-y-4') }}>
     <p class="font-medium">
         {{ __('course.have_account') }}
         <a href="{{ route('course.signin', ['from' => '/enroll']) }}" data-signin-open class="font-semibold underline underline-offset-4">{{ __('course.sign_in') }}</a>
@@ -19,18 +19,26 @@
     @endif
 
     {{-- Google comes back by way of the enroll page, and on to My course (ENROLL-36, ENROLL-45). --}}
-    <x-course.button href="{{ route('course.signin.google', ['from' => '/enroll']) }}" variant="outline" class="w-full sm:w-auto">{{ __('course.google_button') }}</x-course.button>
+    <x-course.button href="{{ route('course.signin.google', ['from' => '/enroll']) }}" variant="outline" size="small" class="w-full sm:w-auto">{{ __('course.google_button') }}</x-course.button>
 
-    <p class="font-medium">{{ __('course.or_email') }}</p>
+    {{-- A divider line between Google and the email form (2026-12-29, ENROLL-50). --}}
+    <p class="flex items-center gap-3 font-medium">
+        <span aria-hidden="true" class="h-px flex-1 bg-line"></span>
+        {{ __('course.or_email') }}
+        <span aria-hidden="true" class="h-px flex-1 bg-line"></span>
+    </p>
 
     {{-- The server checks every box and focuses the first problem (ENROLL-20). --}}
-    <form method="POST" action="{{ route('course.enroll.store') }}" novalidate class="space-y-5">
+    {{-- Two boxes to a row on screens wider than a phone, so the pop-up fits a laptop
+         window (ENROLL-50); one to a row on a phone. --}}
+    <form method="POST" action="{{ route('course.enroll.store') }}" novalidate class="space-y-4">
         @csrf
         @if ($from !== null)
             <input type="hidden" name="from" value="{{ $from }}">
             <input type="hidden" name="via" value="dialog">
         @endif
 
+        <div class="grid gap-4 sm:grid-cols-2">
         <div>
             <label for="{{ $from === null ? 'name' : 'enroll-dialog-name' }}" class="block font-medium">{{ __('course.name_label') }}</label>
             <input id="{{ $from === null ? 'name' : 'enroll-dialog-name' }}" name="name" type="text" required maxlength="255" autocomplete="name" dir="auto" value="{{ ($from === null ? old('via') === null : $errors->getBag('enroll')->isNotEmpty()) ? old('name') : '' }}" {{ $focus === 'name' ? 'autofocus' : '' }} data-enroll-first class="mt-2 w-full rounded-field border border-ink bg-card p-3">
@@ -42,16 +50,27 @@
             <input id="{{ $from === null ? 'email' : 'enroll-dialog-email' }}" name="email" type="email" required maxlength="255" autocomplete="email" dir="ltr" value="{{ ($from === null ? old('via') === null : $errors->getBag('enroll')->isNotEmpty()) ? old('email') : '' }}" {{ $focus === 'email' ? 'autofocus' : '' }} class="mt-2 w-full rounded-field border border-ink bg-card p-3">
             <x-course.field-error name="email" :bag="$from === null ? 'default' : 'enroll'" />
         </div>
+        </div>
 
+        {{-- The password message is about the pair, so it spans both boxes, under them. --}}
         <div>
-            <label for="{{ $from === null ? 'password' : 'enroll-dialog-password' }}" class="block font-medium">{{ __('course.password_label') }}</label>
+        <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+            {{-- The Show switch (ENROLL-51): hidden until the layout's script shows it, so
+                 without a script there is no switch that does nothing. --}}
+            <div class="flex items-baseline justify-between gap-2">
+                <label for="{{ $from === null ? 'password' : 'enroll-dialog-password' }}" class="block font-medium">{{ __('course.password_label_short') }}</label>
+                <button type="button" data-password-toggle hidden aria-pressed="false" aria-label="{{ __('course.password_show_label') }}" aria-controls="{{ $from === null ? 'password password_confirmation' : 'enroll-dialog-password enroll-dialog-password-confirmation' }}" data-show="{{ __('course.password_show') }}" data-hide="{{ __('course.password_hide') }}" class="cursor-pointer text-sm font-semibold underline underline-offset-4">{{ __('course.password_show') }}</button>
+            </div>
             <input id="{{ $from === null ? 'password' : 'enroll-dialog-password' }}" name="password" type="password" required minlength="8" autocomplete="new-password" dir="ltr" {{ $focus === 'password' ? 'autofocus' : '' }} class="mt-2 w-full rounded-field border border-ink bg-card p-3">
-            <x-course.field-error name="password" :bag="$from === null ? 'default' : 'enroll'" />
         </div>
 
         <div>
             <label for="{{ $from === null ? 'password_confirmation' : 'enroll-dialog-password-confirmation' }}" class="block font-medium">{{ __('course.password_confirmation_label') }}</label>
             <input id="{{ $from === null ? 'password_confirmation' : 'enroll-dialog-password-confirmation' }}" name="password_confirmation" type="password" required autocomplete="new-password" dir="ltr" class="mt-2 w-full rounded-field border border-ink bg-card p-3">
+        </div>
+        </div>
+        <x-course.field-error name="password" :bag="$from === null ? 'default' : 'enroll'" />
         </div>
 
         <x-course.button type="submit" class="w-full sm:w-auto">{{ __('course.intake_submit') }}</x-course.button>

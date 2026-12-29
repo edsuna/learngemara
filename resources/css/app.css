@@ -193,6 +193,12 @@ input:invalid, textarea:invalid, select:invalid {
     overflow-y: auto;
 }
 
+/* The Enroll pop-up is wider, so its boxes can go two to a row and it fits a laptop window
+   (ENROLL-50). */
+[data-enroll-dialog] {
+    width: min(40rem, calc(100% - 2rem));
+}
+
 [data-signin-dialog]::backdrop,
 [data-enroll-dialog]::backdrop {
     background-color: color-mix(in srgb, var(--color-ink) 60%, transparent);

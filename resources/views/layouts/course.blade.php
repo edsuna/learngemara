@@ -159,6 +159,28 @@
                  in Enroll is carried over (ENROLL-43, ENROLL-49). --}}
             <script>
                 (function () {
+                    // The password's Show switch (ENROLL-51): shown only now that a script runs.
+                    // It changes only what is on the screen; sending the form puts the dots back.
+                    document.querySelectorAll('[data-password-toggle]').forEach(function (toggle) {
+                        var boxes = toggle.getAttribute('aria-controls').split(' ').map(function (id) {
+                            return document.getElementById(id);
+                        });
+                        function setShown(shown) {
+                            boxes.forEach(function (box) {
+                                box.type = shown ? 'text' : 'password';
+                            });
+                            toggle.setAttribute('aria-pressed', shown ? 'true' : 'false');
+                            toggle.textContent = shown ? toggle.dataset.hide : toggle.dataset.show;
+                        }
+                        toggle.hidden = false;
+                        toggle.addEventListener('click', function () {
+                            setShown(toggle.getAttribute('aria-pressed') !== 'true');
+                        });
+                        toggle.closest('form').addEventListener('submit', function () {
+                            setShown(false);
+                        });
+                    });
+
                     var signIn = document.querySelector('[data-signin-dialog]');
                     var enroll = document.querySelector('[data-enroll-dialog]');
                     var signInFrom = signIn.querySelector('input[name="from"]');
