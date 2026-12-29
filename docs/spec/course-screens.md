@@ -160,6 +160,13 @@ never taller than the window, so a student who scrolls to it sees the whole vide
 limit is set once as a named size in the stylesheet. Avigail: "the video would take up most of the
 screen" [00:39:14]; David agreed the video is larger [00:38:29–00:38:42].
 
+The videos are on YouTube. Avigail, 2026-12-29: "I guess the decision is that we're going with
+YouTube. We will have to figure out the ads after." A lesson's video is a YouTube video ID, shown in
+YouTube's privacy-enhanced player, in a frame that is part of the page, so it plays with no script.
+YouTube forbids anything in front of its player and forbids taking the player away at the end
+(`learngemara-docs/product/mvp-research/04-youtube-video-in-page.md`), so nothing of ours is ever on
+the video.
+
 One layout, combining the two shown to David on 2026-12-22. Avigail, 2026-12-24: "I think we can
 combine all three. We can have video, start the exercise, read it as text, start the exercise, and
 when the video ends, start the exercise and refresh." From the top:
@@ -173,21 +180,23 @@ when the video ends, start the exercise and refresh." From the top:
 Both buttons have the same words and open the first exercise. The first is the page's main action.
 On the first lesson both read "Get started" instead, since what follows are questions about the
 student and not exercises.
-When the video ends, a panel appears over it with "Go to the exercises" and "Rewatch", as an end
-screen does on a video site. "Go to the exercises" was learngemara-7b's ruling on 2026-12-23, so the
-course uses one word, "exercises"; "Rewatch" came from the screens window's plan the same day.
-Avigail has seen both in the pictures and has not changed them (learngemara-7b, 2026-12-24).
+When the video ends, a panel with "Go to the exercises" appears directly under the player, above
+the first button. The player stays as YouTube leaves it, with YouTube's own replay button, so the
+page has no "Rewatch" of its own (Avigail, 2026-12-29: "I think the real YouTube player gives you a
+rewatch"). The panel is announced politely to a screen reader and the keyboard reaches it after the
+player; the cursor is not moved. When the video plays again, the panel hides. "Go to the exercises"
+was learngemara-7b's ruling on 2026-12-23, so the course uses one word, "exercises".
 
-There is no real video yet, so the click-through shows the end of the video as its own state, and
-Rewatch there leads back to the lesson before the end. Only that state is proven. A real page can
-show the end screen only once David's video format lets the page know that the video ended; the
-landing page's video today is a slideshow page in a frame, which tells the page nothing. Nothing
-detects the end of a video yet.
+The page learns that the video ended from YouTube's player script, with a plain script of its own.
+With no script the panel never shows, and the two "Start the exercises" buttons are there as always.
+The click-through also shows the end of the video as its own state, with the panel showing from the
+start, so a reviewer need not watch a video through. Recording that a lesson was watched is not
+built: it needs lessons in the database. The script has one place it will be sent from.
 
 On a laptop screen, checked at 1366 by 650 pixels (the browser area of a 1366 by 768 laptop), the
 title is in view on opening, and the whole video fits in the window once scrolled to. The button
-under the video may need scrolling; at the end of the video both buttons sit on the video, so they
-are in view whenever the video is. A large video wins over the button being in view:
+under the video may need scrolling, and so may "Go to the exercises" at the end of the video: the
+student scrolls to it, and the page is not resized for it (Avigail, 2026-12-29). A large video wins over the button being in view:
 Avigail called fitting the screen "less important because the movie size might change"
 (2026-12-22) and dropped the point in the meeting [00:54:37] (learngemara-7b for Avigail,
 2026-12-23). The text is reached by scrolling: with a whole lesson as text, scrolling has a reason
@@ -404,6 +413,8 @@ Feature: Course screens
     Then I see its lesson number and its title, and no unit
     And one line telling me to watch the video or read the lesson, then try the exercises
     And a large video slot, or an empty frame of the same shape when no video is set
+    And a set video is a YouTube video in YouTube's privacy-enhanced player, with nothing of the page in front of it
+    And with no script the video is still there to play
     And the lesson as text under the video, on a computer as on a phone
 
   # US-C4
@@ -469,7 +480,7 @@ Feature: Course screens
     And the video is as wide as the page's content, or as tall as the window allows
     And once I scroll to the video, the whole of it is in the window
     When I open a lesson at the end of the video and scroll to the video
-    Then both buttons on it are in the window
+    Then the whole of it is in the window, and "Go to the exercises" is directly under it
 
   Scenario: LESSON-11 - The sugya question shows an example in its box        (specified)
     When I reach the first lesson's sugya question
@@ -486,14 +497,23 @@ Feature: Course screens
     And both buttons open the first exercise
     And only the first is the page's main action
 
-  Scenario: LESSON-13 - At the end of the video, the exercises or watch again  (specified)
+  Scenario: LESSON-13 - At the end of the video, Go to the exercises under it  (specified)
     Given the screens setting is on
-    When I open a lesson at the end of the video
-    Then "Go to the exercises" and "Rewatch" are on the video
-    And the two "Start the exercises" buttons are still under the video and under the text
+    When I open a lesson
+    Then nothing shows between the video and the first "Start the exercises" button
+    When the video ends
+    Then "Go to the exercises" shows directly under the video, above that button
+    And nothing is on the video, and the page has no "Rewatch": the player has its own
+    And the keyboard reaches "Go to the exercises" after the player, and the cursor has not moved
+    And it is announced politely
     And "Go to the exercises" opens the first exercise
-    And "Rewatch" opens the lesson before the end
-    And a video slot shows no end screen unless asked, because nothing detects the end of a real video yet
+    When the video plays again
+    Then "Go to the exercises" hides
+    When I open the click-through's lesson at the end of the video
+    Then "Go to the exercises" is showing under the video from the start
+    And the two "Start the exercises" buttons are still under the video and under the text
+    Given my browser runs no script
+    Then "Go to the exercises" never shows, and the two "Start the exercises" buttons are there
 
   # US-C9
   Scenario: FINISHED-01 - The finished page shows my goal and hands me the tool (specified)
