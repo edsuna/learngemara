@@ -725,6 +725,33 @@ class EnrollmentTest extends TestCase
         $this->assertSame($users, User::count());
     }
 
+    /** ENROLL-51 - A Show switch on the password, on the page and in the pop-up, hidden until a script shows it. */
+    #[Test]
+    public function a_show_switch_on_the_password(): void
+    {
+        $landing = $this->get(self::COURSE . '/')->assertOk()->getContent();
+        $page = $this->main($this->get(self::ENROLL)->assertOk()->getContent());
+
+        foreach (['the pop-up' => $this->enrollDialog($landing) ?? '', 'the page' => $page] as $where => $html) {
+            $switch = $this->part('~<button[^>]*data-password-toggle[^>]*>.*?</button>~s', $html, "Show switch in $where");
+            $this->assertStringContainsString('type="button"', $switch, "the switch in $where would send the form");
+            $this->assertMatchesRegularExpression('~\shidden[\s>]~', $switch, "the switch in $where shows without a script");
+            $this->assertStringContainsString('aria-pressed="false"', $switch);
+            $this->assertStringContainsString('aria-label="' . e(__('course.password_show_label')) . '"', $switch);
+            $this->assertSame(__('course.password_show'), trim(strip_tags($switch)));
+
+            // It names both boxes it shows.
+            preg_match('~aria-controls="([^"]+)"~', $switch, $controls);
+            $this->assertNotEmpty($controls, "the switch in $where names no box");
+            foreach (['password', 'password_confirmation'] as $box) {
+                preg_match('~\bid="([^"]+)"~', $this->box($html, $box), $id);
+                $this->assertContains($id[1], explode(' ', $controls[1]), "the switch in $where does not name the $box box");
+            }
+            $this->assertStringContainsString(e(__('course.password_label_short')), $html, "the shorter password label is missing in $where");
+        }
+        $this->assertSame('Password (8+ characters)', __('course.password_label_short'));
+    }
+
     /** The first match of a pattern, failing the test with a clear name when it is absent. */
     private function part(string $pattern, string $html, string $what): string
     {

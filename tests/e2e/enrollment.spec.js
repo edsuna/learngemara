@@ -253,8 +253,71 @@ test.describe('The Enroll pop-up (spec)', () => {
     });
 });
 
+test.describe('The Enroll pop-up on a laptop (spec)', () => {
+    const top = async (locator) => Math.round((await locator.boundingBox()).y);
+
+    for (const width of [1366, 1280]) {
+        test(`ENROLL-50 the whole pop-up fits a ${width} by 650 window, two boxes to a row`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 650 });
+            await page.goto(COURSE + '/');
+            await page.locator('main a[data-enroll-open]').first().click();
+            const dialog = page.locator(ENROLL_DIALOG);
+            await expect(dialog).toBeVisible();
+
+            const scrolls = await dialog.evaluate((d) => d.scrollHeight > d.clientHeight);
+            expect(scrolls, 'the pop-up scrolls inside itself').toBe(false);
+            for (const part of ['[data-dialog-close]', 'a[data-signin-open]', 'button[type="submit"]', 'a[href$="/privacy"]']) {
+                await expect(dialog.locator(part)).toBeInViewport({ ratio: 1 });
+            }
+            expect(await top(dialog.locator('input[name="email"]'))).toBe(await top(dialog.locator('input[name="name"]')));
+            expect(await top(dialog.locator('input[name="password_confirmation"]'))).toBe(await top(dialog.locator('input[name="password"]')));
+        });
+    }
+
+    test('ENROLL-51 the Show switch shows the password and its confirmation, and hides them again', async ({ page }) => {
+        for (const where of ['pop-up', 'page']) {
+            let scope;
+            if (where === 'pop-up') {
+                await page.goto(COURSE + '/');
+                await page.locator('main a[data-enroll-open]').first().click();
+                scope = page.locator(ENROLL_DIALOG);
+            } else {
+                await page.goto(ENROLL);
+                scope = page.locator('main');
+            }
+            const toggle = scope.locator('button[data-password-toggle]');
+            const password = scope.locator('input[name="password"]');
+            const confirm = scope.locator('input[name="password_confirmation"]');
+            await password.fill('e2e-enroll-password');
+            await confirm.fill('e2e-enroll-password');
+
+            await expect(toggle).toBeVisible();
+            const showText = (await toggle.textContent()).trim();
+            await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+            await toggle.click();
+            await expect(password).toHaveAttribute('type', 'text');
+            await expect(confirm).toHaveAttribute('type', 'text');
+            await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+            expect((await toggle.textContent()).trim(), `${where}: the switch still reads the same`).not.toBe(showText);
+
+            await toggle.click();
+            await expect(password).toHaveAttribute('type', 'password');
+            await expect(confirm).toHaveAttribute('type', 'password');
+            await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+            expect((await toggle.textContent()).trim()).toBe(showText);
+        }
+    });
+});
+
 test.describe('Enrolling without a script (spec)', () => {
     test.use({ javaScriptEnabled: false });
+
+    test('ENROLL-51 without a script there is no Show switch', async ({ page }) => {
+        await page.goto(ENROLL);
+        await expect(page.locator('main input[name="password"]')).toBeVisible();
+        await expect(page.locator('main button[data-password-toggle]')).toBeHidden();
+    });
 
     test('ENROLL-46 Enroll reaches the enroll page, and signing up there leads to my course', async ({ page }) => {
         await page.goto(COURSE + '/');
@@ -330,6 +393,11 @@ test.describe('Enrolling on a phone (spec)', () => {
         for (const part of ['[data-dialog-close]', 'a[data-signin-open]', 'a[href*="/sign-in/google"]']) {
             await expect(dialog.locator(part)).toBeInViewport();
         }
+
+        // On a phone the boxes stay one to a row (ENROLL-50).
+        const y = async (name) => (await dialog.locator(`input[name="${name}"]`).boundingBox()).y;
+        expect(await y('email')).toBeGreaterThan(await y('name'));
+        expect(await y('password_confirmation')).toBeGreaterThan(await y('password'));
 
         // A screen too short for the whole pop-up, as with the keyboard up.
         await page.setViewportSize({ width: 390, height: 360 });
