@@ -752,6 +752,37 @@ class EnrollmentTest extends TestCase
         $this->assertSame('Password (8+ characters)', __('course.password_label_short'));
     }
 
+    /** ENROLL-52 - The Enroll button is marked for dimming, and each box's message is ready for the browser to show, hidden. */
+    #[Test]
+    public function the_enroll_button_carries_its_messages_for_an_early_press(): void
+    {
+        $landing = $this->get(self::COURSE . '/')->assertOk()->getContent();
+        $page = $this->main($this->get(self::ENROLL)->assertOk()->getContent());
+
+        $messages = [
+            'name' => 'course.name_required',
+            'email' => 'course.email_invalid',
+            'password' => 'course.password_too_short',
+            'confirm' => 'course.passwords_differ',
+        ];
+        foreach (['the pop-up' => $this->enrollDialog($landing) ?? '', 'the page' => $page] as $where => $html) {
+            $submit = $this->part('~<button[^>]*type="submit"[^>]*>~', $html, "Enroll button in $where");
+            $this->assertStringContainsString('data-enroll-submit', $submit, "the Enroll button in $where is not marked");
+            // Without a script it looks as before: the dimming is set by the script alone.
+            $this->assertStringNotContainsString('data-ready', $submit, "the Enroll button in $where is dimmed without a script");
+
+            foreach ($messages as $box => $key) {
+                $message = $this->part('~<p[^>]*data-client-error="' . $box . '"[^>]*>(.*?)</p>~s', $html, "the $box message in $where");
+                $this->assertSame(__($key), trim($message), "the $box message in $where has other words");
+                $tag = $this->part('~<p[^>]*data-client-error="' . $box . '"[^>]*>~', $html, "the $box message in $where");
+                $this->assertMatchesRegularExpression('~\shidden[\s>]~', $tag, "the $box message in $where shows before anything is pressed");
+                $this->assertStringContainsString('role="alert"', $tag);
+                $this->assertStringContainsString('bg-wash', $tag);
+                $this->assertStringContainsString('border-ruling', $tag);
+            }
+        }
+    }
+
     /** The first match of a pattern, failing the test with a clear name when it is absent. */
     private function part(string $pattern, string $html, string $what): string
     {

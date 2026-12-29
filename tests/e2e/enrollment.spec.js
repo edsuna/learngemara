@@ -75,15 +75,17 @@ test.describe('Enrolling (spec)', () => {
         await expect(page).toHaveURL(MY_COURSE);
     });
 
-    test('ENROLL-20 a refused form keeps what I typed, shows why and focuses the first problem', async ({ page }) => {
-        await fillEnrollAsGuest(page);
-        await page.fill('main input[name="password_confirmation"]', 'another-password');
+    test('ENROLL-20 a form the server refuses keeps what I typed, shows why and focuses the first problem', async ({ page }) => {
+        // An email that already has an account: complete in the browser, refused by the
+        // server. Gaps the browser can see are caught before sending (ENROLL-52).
+        await page.goto(ENROLL);
+        await fillSignUp(page.locator('main'), FIXTURE.email);
         await page.locator(ENROLL_BUTTON).click();
 
         await expect(page).toHaveURL(ENROLL);
-        await expect(page.locator('main [role="alert"]').first()).toBeVisible();
-        await expect(page.locator('main input[name="password"]')).toBeFocused();
-        await expect(page.locator('main input[name="password"]')).toBeInViewport();
+        await expect(page.locator('main [role="alert"]:visible').first()).toBeVisible();
+        await expect(page.locator('main input[name="email"]')).toBeFocused();
+        await expect(page.locator('main input[name="email"]')).toBeInViewport();
         await expect(page.locator('main input[name="name"]')).toHaveValue('E2E Enrolling Student');
         await expect(page.locator('main input[name="password"]')).toHaveValue('');
     });
@@ -204,14 +206,14 @@ test.describe('The Enroll pop-up (spec)', () => {
         await page.goto(COURSE + '/');
         await opener(page).click();
         const dialog = page.locator(ENROLL_DIALOG);
-        await fillSignUp(dialog);
-        await dialog.locator('input[name="password_confirmation"]').fill('another-password');
+        // A sign-up the server refuses: the boxes are complete, but the email has an account.
+        await fillSignUp(dialog, FIXTURE.email);
         await dialog.locator('button[type="submit"]').click();
 
         await expect(page).toHaveURL(COURSE + '/');
         await expect(dialog).toBeVisible();
-        await expect(dialog.locator('[role="alert"]')).toBeVisible();
-        await expect(dialog.locator('input[name="password"]')).toBeFocused();
+        await expect(dialog.locator('[role="alert"]:visible')).toBeVisible();
+        await expect(dialog.locator('input[name="email"]')).toBeFocused();
         await expect(dialog.locator('input[name="name"]')).toHaveValue('E2E Enrolling Student');
         await expect(dialog.locator('input[name="password"]')).toHaveValue('');
 
@@ -226,8 +228,8 @@ test.describe('The Enroll pop-up (spec)', () => {
         await page.locator(DIALOG + ' a[data-enroll-open]').click();
         const dialog = page.locator(ENROLL_DIALOG);
         await expect(dialog).toBeVisible();
-        await fillSignUp(dialog);
-        await dialog.locator('input[name="name"]').fill('');
+        // A sign-up the server refuses, so the page reloads with the pop-up open again.
+        await fillSignUp(dialog, FIXTURE.email);
         await dialog.locator('button[type="submit"]').click();
 
         await expect(page).toHaveURL(COURSE + '/privacy');
@@ -245,7 +247,7 @@ test.describe('The Enroll pop-up (spec)', () => {
 
         await expect(page).toHaveURL(COURSE + '/');
         await expect(dialog).toBeVisible();
-        await expect(dialog.locator('[role="alert"]')).toBeVisible();
+        await expect(dialog.locator('[role="alert"]:visible')).toBeVisible();
 
         await dialog.locator('a[data-signin-open]').click();
         await expect(page.locator(DIALOG)).toBeVisible();
@@ -310,8 +312,78 @@ test.describe('The Enroll pop-up on a laptop (spec)', () => {
     });
 });
 
+test.describe('The Enroll button (spec)', () => {
+    const opacityOf = (locator) => locator.evaluate((el) => Number(getComputedStyle(el).opacity));
+    const posts = (page) => {
+        const sent = [];
+        page.on('request', (request) => { if (request.method() === 'POST') sent.push(request.url()); });
+        return sent;
+    };
+
+    test('ENROLL-52 dimmed until the form is complete; pressed early it shows the first problem', async ({ page }) => {
+        await page.goto(COURSE + '/');
+        await page.locator('main a[data-enroll-open]').first().click();
+        const dialog = page.locator(ENROLL_DIALOG);
+        const submit = dialog.locator('button[type="submit"]');
+        expect(await opacityOf(submit)).toBeLessThan(1);
+
+        await fillSignUp(dialog, 'dani@gmail');
+        expect(await opacityOf(submit), 'an email with no dot still counts as complete').toBeLessThan(1);
+
+        const sent = posts(page);
+        await submit.click();
+        await expect(dialog.locator('input[name="email"]')).toBeFocused();
+        await expect(dialog.locator('[data-client-error="email"]')).toBeVisible();
+        await expect(page).toHaveURL(COURSE + '/');
+        expect(sent, 'the form was sent').toEqual([]);
+
+        await dialog.locator('input[name="email"]').fill(newEmail());
+        await expect(dialog.locator('[data-client-error="email"]')).toBeHidden();
+        // Off the button: hovering it has its own look (the shared button's hover).
+        await page.mouse.move(0, 0);
+        await expect.poll(() => opacityOf(submit)).toBe(1);
+
+        await submit.click();
+        await expect(page).toHaveURL(MY_COURSE);
+    });
+
+    test('ENROLL-52 each problem takes the cursor to its box, with its message', async ({ page }) => {
+        await page.goto(ENROLL);
+        const main = page.locator('main');
+        const submit = main.locator('button[type="submit"]');
+        const sent = posts(page);
+
+        await submit.click();
+        await expect(main.locator('input[name="name"]')).toBeFocused();
+        await expect(main.locator('[data-client-error="name"]')).toBeVisible();
+
+        await fillSignUp(main);
+        await main.locator('input[name="password"]').fill('short');
+        await main.locator('input[name="password_confirmation"]').fill('short');
+        await submit.click();
+        await expect(main.locator('input[name="password"]')).toBeFocused();
+        await expect(main.locator('[data-client-error="password"]')).toBeVisible();
+
+        await main.locator('input[name="password"]').fill('e2e-enroll-password');
+        await main.locator('input[name="password_confirmation"]').fill('e2e-enroll-passwordX');
+        await submit.click();
+        await expect(main.locator('input[name="password"]')).toBeFocused();
+        await expect(main.locator('[data-client-error="confirm"]')).toBeVisible();
+        await expect(main.locator('[data-client-error="password"]')).toBeHidden();
+
+        expect(sent, 'the form was sent').toEqual([]);
+        await expect(page).toHaveURL(ENROLL);
+    });
+});
+
 test.describe('Enrolling without a script (spec)', () => {
     test.use({ javaScriptEnabled: false });
+
+    test('ENROLL-52 without a script the Enroll button looks as before', async ({ page }) => {
+        await page.goto(ENROLL);
+        const opacity = await page.locator('main button[type="submit"]').evaluate((el) => Number(getComputedStyle(el).opacity));
+        expect(opacity).toBe(1);
+    });
 
     test('ENROLL-51 without a script there is no Show switch', async ({ page }) => {
         await page.goto(ENROLL);
