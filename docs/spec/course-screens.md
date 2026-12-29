@@ -17,7 +17,12 @@ her on 2026-08-23, as changed by the meetings since:
   and the finished page shows it back. This replaces the 2026-08-25 decision that the finished page
   does not quote the goal back.
 - Time. Avigail, 2026-12-22: "The movie is supposed to be 2 minutes a day, and then you practice."
-  The course page says the same as the landing page, and states no number of lessons.
+  The course page says the same as the landing page, and that line states no number of lessons.
+- The review of 2026-12-27 (ChatGPT's brief, approved by Avigail; items 6, 7, 9 and 10): a line above
+  the lesson list counts the lessons completed out of the lessons listed; on a phone a signed-in
+  student has My course next to the logo and Sign out in the menu; the first lesson's button reads
+  "Get started" and a sentence introduces its questions; and Review your answers shows the picked
+  answer, drops the "Answered" mark and opens with a sentence. The brief's wording is used exactly.
 - The wireframes' Home screen is not built (Avigail, 2026-12-21).
 
 The meeting of David and Avigail on 2026-12-22 (notes in
@@ -99,7 +104,10 @@ exercises were not done [00:33:45]. Until the first lesson exists, the real page
 line that the first lesson will open there soon; the click-through shows the button. The course page
 shows no goal.
 
-Beside it, or below it on a phone, is the list of lessons, in order. Before the student starts,
+Beside it, or below it on a phone, is the list of lessons, in order. Above the list one line says
+how many lessons are completed out of all the lessons listed, such as "7 of 25 completed". A lesson
+counts once it is watched. The numbers are counted from the list, so the real page shows the real
+total, and shows no line while it has no lessons. Before the student starts,
 "You are here" is on the first lesson [00:26:34]. The page before the first lesson and the page in
 progress differ only in the marked lesson and the big button [00:33:16].
 
@@ -163,6 +171,8 @@ when the video ends, start the exercise and refresh." From the top:
   exercises without scrolling back.
 
 Both buttons have the same words and open the first exercise. The first is the page's main action.
+On the first lesson both read "Get started" instead, since what follows are questions about the
+student and not exercises.
 When the video ends, a panel appears over it with "Go to the exercises" and "Rewatch", as an end
 screen does on a video site. "Go to the exercises" was learngemara-7b's ruling on 2026-12-23, so the
 course uses one word, "exercises"; "Rewatch" came from the screens window's plan the same day.
@@ -188,17 +198,18 @@ words, and in the first lesson a choice with an "Other" box and a tick box. Mult
 Correct or Not quite as soon as an option is picked, each with its own mark.
 
 After the last exercise, Submit leads to Review your answers. It uses fewer and smaller words than
-before. Each exercise is listed with a mark and a word, and no mark relies on color:
+before. When it lists answers, the heading is followed by "Review your answers and compare your
+written responses with the examples." Each exercise is listed, and no mark relies on color:
 
-| Exercise | Mark | Word |
-|---|---|---|
-| Multiple choice, right | a check mark | Correct |
-| Multiple choice, wrong | a cross | Not quite, and the right option |
-| Written | a mark of its own, not a check mark | Answered, then my answer and an example answer |
+| Exercise | Mark | Word | Then |
+|---|---|---|---|
+| Multiple choice, right | a check mark | Correct | the answer I picked |
+| Multiple choice, wrong | a cross | Not quite | the answer I picked, and the right option |
+| Written | none | none | my answer and an example answer |
 
 A written answer is not graded: whether answers are checked automatically is David's open question
-[00:54:44]. So "Answered" must never read as "Correct": its mark has another shape and its word is
-another word. My answer and the example answer sit side by side on a computer, one under the other
+[00:54:44]. So it carries no mark and no word, and nothing on it reads as "Correct" (until
+2026-12-29 it showed "Answered" with a mark of its own). My answer and the example answer sit side by side on a computer, one under the other
 on a phone, as before. The example answer is not shown in the color of a correct answer, so it does not read
 as "you were right", and the student's answer does not look like a box to type in. "Lesson
 complete!" ends the review, with a check mark.
@@ -301,6 +312,7 @@ Feature: Course screens
     And My course opens the click-through's course page in progress, not the real course page
     And it does not offer Sign in
     And Sign out sends nothing: pressing it does nothing
+    And on a phone-width screen My course is next to the logo and Sign out is in the menu (COURSE-15)
     When I open a real course page without signing in
     Then the top bar offers Sign in and shows no name
 
@@ -310,7 +322,7 @@ Feature: Course screens
     When I open my course page
     Then the heading welcomes me as enrolled
     And I am told how the course runs: a two-minute video a day, then practice
-    And I am not told a number of lessons
+    And the line on how the course runs states no number of lessons
     And when the first lesson exists, there is one primary action, "Start", which opens the first lesson
     And until it exists, I am told it will open here soon
     Given I have started
@@ -329,6 +341,9 @@ Feature: Course screens
     And a watched lesson shows its title only, with Review and an exercises button, and no "Done" label
     And a later lesson shows its paragraph and cannot be opened
     And "You are here" and a watched lesson differ by more than color
+    And above the list one line says how many lessons are completed out of all of them, "7 of 25 completed" in progress
+    And a lesson counts as completed once it is watched
+    And the real course page, while it has no lessons, shows no such line
 
   Scenario: MYCOURSE-04 - The real course page shows no invented lesson        (specified)
     Given there are no real lessons yet
@@ -416,12 +431,13 @@ Feature: Course screens
   Scenario: LESSON-05 - Reviewing my answers at a glance                      (specified)
     When I submit the last exercise
     Then I see "Review your answers"
-    And each exercise is listed with a mark and a word
-    And a right multiple-choice answer shows a check mark and "Correct"
-    And a wrong one shows a cross, "Not quite" and the right option
-    And a written answer shows "Answered" with a mark that is not a check mark, then my answer and an example answer
+    And under the heading is "Review your answers and compare your written responses with the examples."
+    And each exercise is listed
+    And a right multiple-choice answer shows a check mark, "Correct" and the answer I picked
+    And a wrong one shows a cross, "Not quite", the answer I picked and the right option
+    And a written answer shows no mark and no word such as "Answered", only my answer and an example answer
     And my answer and the example answer sit side by side, one under the other on a phone
-    And "Answered" and "Correct" can be told apart without color
+    And "Correct" and "Not quite" can be told apart without color
     And the example answer is not in the color of a correct answer
     And my answer does not look like a box I can type in
     And the review's text is smaller than a lesson's text
@@ -430,6 +446,7 @@ Feature: Course screens
   Scenario: LESSON-06 - The first lesson asks about me                        (specified)
     When I go through the first lesson's exercises
     Then there are five, one per screen, in this order
+    And above the first I read "Before we dive into the method, let's take a moment to think about where you're starting and what you'd like to achieve."
     And the first asks my stage of life, with its examples and an "Other" box, which I may leave empty
     And the second asks how comfortable I feel analyzing a case in Gemara, and no answer is marked right or wrong
     And the third asks whether there is a sugya I am particularly interested in, which I may leave empty
@@ -465,6 +482,7 @@ Feature: Course screens
     When I open a lesson
     Then I see, from the top, the video, the button "Start the exercises", the lesson text, and the button "Start the exercises" again
     And there is no button on the video
+    And on the first lesson both buttons read "Get started" instead
     And both buttons open the first exercise
     And only the first is the page's main action
 

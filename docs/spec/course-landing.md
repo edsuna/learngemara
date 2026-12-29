@@ -131,8 +131,10 @@ the one near the top: for a visitor it opens the Enroll pop-up, and for someone 
 
 ## Menu and footer
 
-The menu holds About the method and Use the tool, and the student's name once signed in. Sign in, or
-Sign out, stays outside the menu so it is always one tap away. Beside Sign in, a visitor who is not
+The menu holds About the method and Use the tool, and the student's name once signed in. Sign in
+stays outside the menu so it is always one tap away. On a phone a signed-in student has My course
+there instead, and Sign out is in the menu (the review of 2026-12-27, the brief's item 9); on a
+computer the top bar is as it was. Beside Sign in, a visitor who is not
 signed in has Enroll (Avigail, 2026-12-29: "It should have a signed in option and an enroll
 option"). It opens the Enroll pop-up, as every Enroll button does. The enroll page itself does not
 show it, and nobody signed in sees it. Contact, Privacy and Accessibility
@@ -267,10 +269,10 @@ Feature: Course landing page
   Scenario: COURSE-15 - On a phone the top bar collapses into a menu          (specified)
     Given a phone-width screen
     When I open any course page
-    Then next to the logo I see only "Sign in" and "Enroll", or "Sign out" if I am signed in, and a menu icon
+    Then next to the logo I see only "Sign in" and "Enroll", or "My course" if I am signed in, and a menu icon
     When I open the menu, by tapping or with the keyboard
     Then I see About the method and Use the tool
-    And my name, if I am signed in
+    And my name and "Sign out", if I am signed in
     When I choose a link, tap outside the menu, or press Escape
     Then the menu closes
     Given a computer-width screen
