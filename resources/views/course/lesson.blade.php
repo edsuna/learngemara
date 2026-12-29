@@ -1,12 +1,14 @@
 @extends('layouts.course')
 
 {{-- A lesson (LESSON-01). It takes lesson (number, title, text, video, first),
-     exercisesUrl, ended and rewatchUrl, with streak and sample. The video is as wide
-     as the content, never taller than the window (LESSON-08).
+     exercisesUrl and ended, with streak and sample. video is a YouTube video ID, or
+     null. The video is as wide as the content, never taller than the window
+     (LESSON-08).
      One layout (Avigail, 2026-12-24): the video, Start the exercises, the text, and
-     Start the exercises again (LESSON-12). At the end of the video, Go to the
-     exercises and Rewatch on the video (LESSON-13). Nothing detects the end of a
-     real video yet, so the end is shown only when asked. --}}
+     Start the exercises again (LESSON-12). Nothing is on the video. When it ends, Go to
+     the exercises shows directly under it (LESSON-13); the click-through can ask for
+     that from the start with ended. The script that learns of the end is the
+     layout's. --}}
 
 @section('title', $lesson['title'])
 
@@ -26,12 +28,15 @@
             <p data-lesson-intro class="text-lg">{{ __('course.lesson_intro') }}</p>
         </header>
 
-        <x-course.video-slot :url="$lesson['video']" :title="$lesson['title']" class="max-w-video">
-            @if ($ended)
+        <x-course.video-slot :youtube="$lesson['video']" :title="$lesson['title']" class="max-w-video" />
+
+        {{-- Under the player, never on it. Hidden until the video ends; role="status"
+             announces it politely, and the cursor is not moved. --}}
+        @if ($lesson['video'])
+            <div data-video-end role="status" @if (! $ended) hidden @endif class="flex max-w-video flex-wrap items-center gap-4 rounded-box bg-ink p-4">
                 <x-course.button :href="$exercisesUrl" variant="accent" data-go-exercises arrow>{{ __('course.go_to_exercises') }}</x-course.button>
-                <x-course.button :href="$rewatchUrl" variant="outline-light" data-rewatch>{{ __('course.rewatch') }}</x-course.button>
-            @endif
-        </x-course.video-slot>
+            </div>
+        @endif
 
         <x-course.button :href="$exercisesUrl" class="self-start" data-start-exercises data-main-action arrow>{{ $startLabel }}</x-course.button>
 

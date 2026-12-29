@@ -361,5 +361,53 @@
             })();
         </script>
         @endif
+
+        {{-- A lesson's YouTube video (LESSON-13). YouTube's player script tells the page
+             each change of the player's state: 0 is ended, 1 is playing. When the video
+             ends, the panel under it shows; when it plays again, the panel hides. With no
+             script, or with YouTube out of reach, the panel never shows and the page works
+             as it is. Asked for only on a page that has a lesson video. --}}
+        @if (! empty($lesson['video']))
+        <script>
+            (function () {
+                var frame = document.querySelector('[data-youtube-player]');
+                var panel = document.querySelector('[data-video-end]');
+                if (!frame || !panel) {
+                    return;
+                }
+
+                var recorded = false;
+
+                // The one place "watched" will be sent to the server from, once lessons are
+                // stored (David's tables come first). It sends nothing yet.
+                function recordWatched() {
+                }
+
+                function onStateChange(event) {
+                    if (event.data === 0) {
+                        panel.hidden = false;
+                        if (!recorded) {
+                            recorded = true;
+                            recordWatched();
+                        }
+                    } else if (event.data === 1) {
+                        panel.hidden = true;
+                    }
+                }
+
+                var earlier = window.onYouTubeIframeAPIReady;
+                window.onYouTubeIframeAPIReady = function () {
+                    if (typeof earlier === 'function') {
+                        earlier();
+                    }
+                    new YT.Player(frame, { events: { onStateChange: onStateChange } });
+                };
+
+                var script = document.createElement('script');
+                script.src = 'https://www.youtube.com/iframe_api';
+                document.head.appendChild(script);
+            })();
+        </script>
+        @endif
     </div>
 @endsection

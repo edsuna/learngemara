@@ -178,9 +178,9 @@ return [
     // wording, approved by Avigail on 2026-12-27 (item 6): use it exactly as written.
     'get_started' => 'Get started',
     'intro_lead' => 'Before we dive into the method, let\'s take a moment to think about where you\'re starting and what you\'d like to achieve.',
-    // Layout two's end screen, on the video. "Exercises", never "homework" (2026-12-23).
+    // Under the video when it ends. "Exercises", never "homework" (2026-12-23). No
+    // Rewatch of ours: YouTube's player has its own (Avigail, 2026-12-29).
     'go_to_exercises' => 'Go to the exercises',
-    'rewatch' => 'Rewatch',
     'exercise_step' => 'Question :current of :total',
     'back' => 'Back',
     'next' => 'Next',

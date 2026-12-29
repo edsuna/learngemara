@@ -11,6 +11,11 @@ return [
 
     'streak' => '5',
 
+    // The video on the sample lessons, as a YouTube video ID: David Suna's own public
+    // "How to Learn Gemara Short Overview". It stands in for the two-minute lesson
+    // videos, which do not exist yet.
+    'video' => '0BSgkiV3wVE',
+
     // The name in the click-through's signed-in top bar (SCREENS-08).
     'student_name' => 'Sample student',
 

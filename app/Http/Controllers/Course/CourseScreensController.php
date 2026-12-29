@@ -71,7 +71,6 @@ class CourseScreensController extends Controller
             'lesson' => $this->lessonData($lesson),
             'exercisesUrl' => route('course.screens.exercise', [$lesson, 1]),
             'ended' => $ended === 'ended',
-            'rewatchUrl' => route('course.screens.lesson', $lesson),
             'streak' => __('course_sample.streak'),
             'sample' => true,
             'sampleStudent' => true,
@@ -208,7 +207,8 @@ class CourseScreensController extends Controller
     private function lessonData(string $lesson): array
     {
         $data = __('course_sample.lessons.' . $lesson);
-        $data['video'] = null;
+        // A YouTube video ID: the sample video, the same on both sample lessons.
+        $data['video'] = __('course_sample.video');
         // The first lesson's button reads Get started, and a sentence introduces its questions.
         $data['first'] = $lesson === 'intro';
 
