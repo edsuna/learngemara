@@ -22,7 +22,8 @@ use Tests\TestCase;
  *
  * The sample has two lessons: "intro" (the first lesson, five questions) and
  * "sample" (lesson 8, three exercises: multiple choice, short answer, in your
- * own words). Neither has a video, so both show the empty frame. The course page
+ * own words). Both play the sample YouTube video, David's own public "How to Learn
+ * Gemara Short Overview" (lang/en/course_sample.php). The course page
  * lists 25 sample lessons: in progress, lessons 1 to 7 are watched (lesson 6
  * with its exercises not done) and lesson 8 is current; in the "watched" state
  * lesson 8 is watched too, its exercises not done, and lesson 9 can be opened.
@@ -582,9 +583,13 @@ class CourseScreensTest extends TestCase
             $this->assertSame($lesson['title'], $this->readable($this->part('~<h1[^>]*>.*?</h1>~s', $main, 'lesson title')));
             $this->assertSame(__('course.lesson_intro'), $this->readable($this->part('~<[^>]*data-lesson-intro[^>]*>.*?</[a-z]+>~s', $main, 'what to do')));
 
+            // The sample video, a YouTube ID, in the privacy-enhanced player, in the page itself.
             $slot = $this->part('~<div[^>]*data-video-slot.*?</div>~s', $main, 'video slot');
-            $this->assertStringContainsString('data-video-empty', $slot, 'with no video set the slot shows an empty frame');
-            $this->assertStringNotContainsString('<iframe', $slot);
+            $frame = $this->part('~<iframe[^>]*>~', $slot, 'video frame');
+            $this->assertMatchesRegularExpression('~^[\w-]{11}$~', __('course_sample.video'), 'the sample video is not a YouTube video ID');
+            $this->assertStringContainsString('src="https://www.youtube-nocookie.com/embed/' . __('course_sample.video') . '?', $frame, $path);
+            $this->assertStringContainsString('title="' . e($lesson['title']) . '"', $frame);
+            $this->assertStringNotContainsString('data-video-empty', $slot);
 
             $text = $this->part('~<[^>]*data-lesson-text[^>]*>.*?</(section|div|article)>~s', $main, 'lesson text');
             $this->assertStringContainsString(e($lesson['text']), $text);
@@ -619,7 +624,8 @@ class CourseScreensTest extends TestCase
     {
         $exercises = self::COURSE . '/screens/lesson/sample/exercise/1';
         $main = $this->main($this->screen('/screens/lesson/sample'));
-        $this->assertStringNotContainsString('data-video-end', $main, 'a button shows on the video before it ends');
+        $this->assertMatchesRegularExpression('~<div[^>]*data-video-end[^>]*\shidden[\s>]~', $main, 'Go to the exercises shows before the video ends');
+        $this->assertStringNotContainsString('data-video-end', $this->part('~<div[^>]*data-video-slot.*?</div>~s', $main, 'video slot'), 'a button is on the video');
 
         $buttons = $this->startButtons($main);
         $this->assertCount(2, $buttons, 'a lesson has Start the exercises under the video and under the text');
@@ -647,34 +653,81 @@ class CourseScreensTest extends TestCase
         $this->get(self::COURSE . '/screens/lesson/sample/layout-two/ended')->assertNotFound();
     }
 
-    /** LESSON-13 - At the end of the video: Go to the exercises and Rewatch on the video, and both Start buttons stay. */
+    /** LESSON-13 - The panel with Go to the exercises is under the video, hidden until the end; the click-through's end state shows it; no Rewatch; both Start buttons stay. */
     #[Test]
-    public function at_the_end_of_the_video_the_exercises_or_watch_again(): void
+    public function at_the_end_of_the_video_go_to_the_exercises_is_under_it(): void
     {
         $this->assertSame('Go to the exercises', __('course.go_to_exercises'));
-        $this->assertSame('Rewatch', __('course.rewatch'));
+        $this->assertFalse(Lang::has('course.rewatch'), 'Rewatch is still in the wording file');
         $exercises = self::COURSE . '/screens/lesson/sample/exercise/1';
+        $panelOf = fn (string $main) => $this->part('~<div[^>]*data-video-end[^>]*>.*?</div>~s', $main, 'end panel');
 
-        $ended = $this->main($this->screen('/screens/lesson/sample/ended'));
-        // The end screen sits on the video, inside its slot.
-        $slot = $this->part('~<div[^>]*data-video-slot.*?data-video-end.*?</a>\s*</div>~s', $ended, 'video slot with its end screen');
-        $this->assertSame(__('course.go_to_exercises'), $this->readable($this->part('~<a[^>]*data-go-exercises[^>]*>.*?</a>~s', $slot, 'Go to the exercises')));
-        $this->assertSame($exercises, $this->hrefOf('data-go-exercises', $slot));
-        $this->assertSame(__('course.rewatch'), $this->readable($this->part('~<a[^>]*data-rewatch[^>]*>.*?</a>~s', $slot, 'Rewatch')));
-        $this->assertSame(self::COURSE . '/screens/lesson/sample', $this->hrefOf('data-rewatch', $slot));
+        foreach (['/screens/lesson/sample' => true, '/screens/lesson/sample/ended' => false] as $path => $hidden) {
+            $page = $this->screen($path);
+            $main = $this->main($page);
+            $this->assertSame(1, substr_count($main, 'data-video-end'), $path);
+            $panel = $panelOf($main);
+            $opening = substr($panel, 0, strpos($panel, '>'));
 
-        // Both Start the exercises buttons stay, under the video and under the text.
-        $buttons = $this->startButtons($ended);
-        $this->assertCount(2, $buttons);
-        $this->assertSame([$exercises, $exercises], array_column($buttons, 'href'));
-        $this->assertLessThan($buttons[1]['at'], strpos($ended, 'data-lesson-text'), 'the second button is not under the text');
+            $this->assertSame($hidden, (bool) preg_match('~\shidden(\s|$)~', $opening), "$path: the panel is showing or hidden wrongly");
+            $this->assertStringContainsString('role="status"', $opening, 'the panel is not announced politely');
+            $this->assertSame(__('course.go_to_exercises'), $this->readable($this->part('~<a[^>]*data-go-exercises[^>]*>.*?</a>~s', $panel, 'Go to the exercises')));
+            $this->assertSame($exercises, $this->hrefOf('data-go-exercises', $panel));
+            $this->assertStringNotContainsString('data-rewatch', $main, "$path has a Rewatch");
+
+            // Under the video, outside its slot, above the first Start the exercises.
+            $slot = $this->part('~<div[^>]*data-video-slot.*?</div>~s', $main, 'video slot');
+            $this->assertStringNotContainsString('data-video-end', $slot, 'the panel is on the video');
+            $buttons = $this->startButtons($main);
+            $this->assertCount(2, $buttons, $path);
+            $this->assertSame([$exercises, $exercises], array_column($buttons, 'href'));
+            $at = strpos($main, 'data-video-end');
+            $this->assertTrue(strpos($main, 'data-video-slot') < $at && $at < $buttons[0]['at'], "$path: the panel is not between the video and the first button");
+            $this->assertLessThan($buttons[1]['at'], strpos($main, 'data-lesson-text'), 'the second button is not under the text');
+
+            // The page's own plain script asks YouTube's player script to say when the video ends.
+            $this->assertStringContainsString('iframe_api', $page, "$path does not load the player script");
+        }
     }
 
-    /** LESSON-13 - A video slot shows no end screen unless asked: nothing detects the end of a real video yet. */
+    /** LESSON-13, LESSON-01 - Nothing can be laid over a video: what is put inside the slot is not drawn. */
     #[Test]
-    public function the_video_slot_shows_no_end_screen_unless_asked(): void
+    public function nothing_is_drawn_over_a_video(): void
     {
-        $this->assertStringNotContainsString('data-video-end', Blade::render('<x-course.video-slot url="https://player.example/v/1" title="A lesson" />'));
+        foreach (['youtube="0BSgkiV3wVE"', 'url="https://player.example/v/1"', ':url="null"'] as $video) {
+            $slot = Blade::render('<x-course.video-slot ' . $video . ' title="A lesson"><a href="#x">Over the video</a></x-course.video-slot>');
+            $this->assertStringNotContainsString('Over the video', $slot, $video);
+            $this->assertStringNotContainsString('data-video-end', $slot, $video);
+        }
+    }
+
+    /** LESSON-01 - A YouTube video ID plays in the privacy-enhanced player, set up so the page can be told it ended; the frame is in the page, so it plays with no script. */
+    #[Test]
+    public function a_youtube_video_plays_in_the_privacy_enhanced_player(): void
+    {
+        $slot = Blade::render('<x-course.video-slot youtube="0BSgkiV3wVE" :title="$t" />', ['t' => 'A lesson']);
+        $frame = $this->part('~<iframe[^>]*>~', $slot, 'video frame');
+        $this->assertSame(1, preg_match('~src="([^"]*)"~', $frame, $src));
+        $address = html_entity_decode($src[1]);
+
+        $this->assertStringStartsWith('https://www.youtube-nocookie.com/embed/0BSgkiV3wVE?', $address);
+        parse_str(parse_url($address, PHP_URL_QUERY), $query);
+        $this->assertSame('1', $query['enablejsapi'] ?? null);
+        $this->assertSame('0', $query['rel'] ?? null);
+        $this->assertSame('1', $query['playsinline'] ?? null);
+        $this->assertSame(request()->getSchemeAndHttpHost(), $query['origin'] ?? null);
+        $this->assertStringContainsString('data-youtube-player', $frame);
+        $this->assertStringContainsString('title="A lesson"', $frame);
+        $this->assertStringContainsString('allowfullscreen', $frame);
+
+        // Anything that is not a YouTube video ID is not sent to YouTube: the empty frame shows.
+        $bad = Blade::render('<x-course.video-slot youtube="not an id" title="A lesson" />');
+        $this->assertStringNotContainsString('<iframe', $bad);
+        $this->assertStringContainsString('data-video-empty', $bad);
+
+        // A page with no lesson video does not ask for YouTube's player script.
+        $this->assertStringNotContainsString('iframe_api', $this->screen('/screens/my-course/in-progress'));
+        $this->assertStringNotContainsString('iframe_api', $this->screen('/screens/finished'));
     }
 
     /** LESSON-01 - The video slot plays a video when one is set, in the same frame shape. */
@@ -1090,7 +1143,7 @@ class CourseScreensTest extends TestCase
         $keys = ['sample_mark', 'screens_heading', 'screens_real_heading', 'my_course_how', 'my_course_started_heading',
             'my_course_link', 'continue_lesson', 'lesson_intro', 'intro_goal_question', 'finished_goal_label',
             'start_course', 'path_heading', 'lessons_label', 'lesson_current', 'open_lesson', 'review_lesson', 'do_exercises', 'practice',
-            'go_to_exercises', 'rewatch', 'right_option', 'picked_option', 'feedback_lead', 'lessons_completed', 'get_started', 'intro_lead', 'intro_sugya_example', 'intro_goal_note', 'sign_out',
+            'go_to_exercises', 'right_option', 'picked_option', 'feedback_lead', 'lessons_completed', 'get_started', 'intro_lead', 'intro_sugya_example', 'intro_goal_note', 'sign_out',
             'lesson_place', 'lesson_text_heading', 'video_empty', 'start_exercises', 'exercise_step',
             'back', 'next', 'submit_answers', 'answer_right', 'answer_wrong', 'your_answer', 'model_answer',
             'feedback_heading', 'lesson_done', 'streak', 'intro_comfort_question', 'intro_sugya_question',

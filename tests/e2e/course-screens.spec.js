@@ -55,6 +55,39 @@ const themeColor = (page, name) => page.evaluate((colorName) => {
 }, name);
 const styleOf = (locator, property) => locator.first().evaluate((el, prop) => getComputedStyle(el)[prop], property);
 
+/**
+ * No test here reaches YouTube. Its addresses are answered by a stand-in that follows
+ * YouTube's documented player contract: the script calls onYouTubeIframeAPIReady, and
+ * new YT.Player(frame, { events: { onStateChange } }) is told of each state, 0 for
+ * ended and 1 for playing. So the tests prove the page's own script, not YouTube.
+ * The stand-in keeps what the page gave it in window.__player, and fire(state) plays
+ * the part of YouTube.
+ */
+const PLAYER_SCRIPT = `
+    window.YT = {
+        PlayerState: { ENDED: 0, PLAYING: 1 },
+        Player: function (frame, options) {
+            window.__player = { frame: frame, fire: function (state) { options.events.onStateChange({ data: state }); } };
+        },
+    };
+    if (window.onYouTubeIframeAPIReady) window.onYouTubeIframeAPIReady();
+`;
+const standInForYouTube = async (context) => {
+    await context.route(/^https?:\/\/([\w-]+\.)*(youtube(-nocookie)?\.com|ytimg\.com|googlevideo\.com|doubleclick\.net|ggpht\.com|google\.com)\//, (route) => {
+        const url = route.request().url();
+        if (url.includes('/iframe_api')) {
+            return route.fulfill({ contentType: 'text/javascript', body: PLAYER_SCRIPT });
+        }
+        if (url.includes('/embed/')) {
+            return route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>Stand-in player</title><button>Play</button>' });
+        }
+        return route.abort();
+    });
+};
+test.beforeEach(async ({ context }) => {
+    await standInForYouTube(context);
+});
+
 async function open(page, path) {
     const response = await page.goto(COURSE + path);
     expect(response.status(), response.status() === 404
@@ -142,26 +175,73 @@ test.describe('The test plan\'s first three, to watch (spec)', () => {
         await expect(page).toHaveURL(COURSE + '/screens/lesson/sample/exercise/1');
     });
 
-    test('LESSON-13 at the end of the video, the exercises or watch again', { tag: '@watch' }, async ({ page }) => {
+    test('LESSON-13 at the end of the video, Go to the exercises shows under it', { tag: '@watch' }, async ({ page }) => {
         await open(page, '/screens/lesson/sample');
-        await expect(page.locator('[data-video-end]')).toHaveCount(0);
+        const panel = page.locator('[data-video-end]');
+        const go = page.locator('a[data-go-exercises]');
+        await expect(panel).toBeHidden();
+        await expect(page.locator('[data-rewatch]')).toHaveCount(0);
+        await page.waitForFunction(() => window.__player);
+        expect(await page.evaluate(() => window.__player.frame.matches('[data-video-slot] iframe[data-youtube-player]')), 'the script did not attach to the frame in the page').toBe(true);
 
-        await open(page, '/screens/lesson/sample/ended');
-        await expect(page.locator('main a[data-start-exercises]')).toHaveCount(2);
+        // The video ends.
+        await page.evaluate(() => window.__player.fire(0));
+        await expect(panel).toBeVisible();
+        await expect(panel).toHaveAttribute('role', 'status');
+        await expect(go).toHaveText('Go to the exercises');
+        expect(await page.evaluate(() => document.activeElement === document.body), 'the cursor was moved').toBe(true);
+
+        // Directly under the video, above the first Start the exercises; nothing on the video.
         const slot = await page.locator('[data-video-slot]').boundingBox();
-        for (const control of ['a[data-go-exercises]', 'a[data-rewatch]']) {
-            const box = await page.locator(control).boundingBox();
-            expect(box.y >= slot.y && box.y + box.height <= slot.y + slot.height, `${control} is not on the video`).toBe(true);
-        }
+        const shown = await panel.boundingBox();
+        const first = await page.locator('main a[data-start-exercises]').first().boundingBox();
+        expect(shown.y, 'the panel is not under the video').toBeGreaterThanOrEqual(slot.y + slot.height - 1);
+        expect(shown.y - (slot.y + slot.height), 'the panel is not directly under the video').toBeLessThanOrEqual(32);
+        expect(first.y, 'the panel is not above Start the exercises').toBeGreaterThanOrEqual(shown.y + shown.height - 1);
+        expect(await page.locator('[data-video-slot] > *').count(), 'something is in the slot besides the player').toBe(1);
 
-        await page.locator('a[data-rewatch]').click();
-        await expect(page).toHaveURL(COURSE + '/screens/lesson/sample');
-        await expect(page.locator('[data-video-end]')).toHaveCount(0);
+        // The keyboard reaches it after the player: it is next in the page, and takes focus.
+        expect(await page.evaluate(() => {
+            const frame = document.querySelector('[data-video-slot] iframe');
+            const link = document.querySelector('a[data-go-exercises]');
+            return Boolean(frame.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING);
+        })).toBe(true);
+        // Tab goes through the player's own controls first (the stand-in has one), then to it.
+        await page.locator('[data-video-slot] iframe').focus();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await expect(go).toBeFocused();
 
-        await page.goBack();
-        await page.locator('a[data-go-exercises]').click();
+        // Playing again hides it; ending again shows it.
+        await page.evaluate(() => window.__player.fire(1));
+        await expect(panel).toBeHidden();
+        await page.evaluate(() => window.__player.fire(0));
+        await expect(panel).toBeVisible();
+
+        await go.click();
         await expect(page).toHaveURL(COURSE + '/screens/lesson/sample/exercise/1');
         await expect(page.locator('[data-step]')).toHaveText('Question 1 of 3');
+
+        // The click-through's end state: the panel shows from the start.
+        await open(page, '/screens/lesson/sample/ended');
+        await expect(page.locator('[data-video-end]')).toBeVisible();
+        await expect(page.locator('main a[data-start-exercises]')).toHaveCount(2);
+        await expect(page.locator('[data-rewatch]')).toHaveCount(0);
+    });
+
+    test('LESSON-13 and LESSON-01 with no script the video is in the page, and the Start buttons are there', async ({ browser }) => {
+        const context = await browser.newContext({ javaScriptEnabled: false, viewport: COMPUTER });
+        await standInForYouTube(context);
+        const page = await context.newPage();
+        await page.goto(COURSE + '/screens/lesson/sample');
+
+        const frame = page.locator('[data-video-slot] iframe');
+        await expect(frame).toBeVisible();
+        expect(await frame.getAttribute('src')).toContain('https://www.youtube-nocookie.com/embed/');
+        await expect(page.locator('[data-video-end]')).toBeHidden();
+        await expect(page.locator('main a[data-start-exercises]')).toHaveCount(2);
+        await expect(page.locator('main a[data-start-exercises]').first()).toBeVisible();
+        await context.close();
     });
 });
 
@@ -430,7 +510,7 @@ test.describe('A lesson on a laptop (spec)', () => {
 
     test('LESSON-12 a lesson shows the video, Start the exercises, the text, and Start the exercises again', async ({ page }) => {
         await open(page, '/screens/lesson/sample');
-        await expect(page.locator('[data-video-end]')).toHaveCount(0);
+        await expect(page.locator('[data-video-end]')).toBeHidden();
         const buttons = page.locator('main a[data-start-exercises]');
         await expect(buttons).toHaveCount(2);
         await expect(buttons).toHaveText(['Start the exercises', 'Start the exercises']);
@@ -470,8 +550,11 @@ test.describe('A lesson on a laptop (spec)', () => {
             await video.scrollIntoViewIfNeeded();
             await expect(video, `${path}: the whole video does not fit the window`).toBeInViewport({ ratio: 1 });
             if (path.endsWith('ended')) {
-                await expect(page.locator('a[data-go-exercises]')).toBeInViewport({ ratio: 1 });
-                await expect(page.locator('a[data-rewatch]')).toBeInViewport({ ratio: 1 });
+                // Go to the exercises is directly under the video; it may need a scroll.
+                const end = await page.locator('[data-video-end]').boundingBox();
+                const slot = await video.boundingBox();
+                expect(end.y, `${path}: the panel is not under the video`).toBeGreaterThanOrEqual(slot.y + slot.height - 1);
+                expect(end.y - (slot.y + slot.height)).toBeLessThanOrEqual(32);
             }
         }
     });
